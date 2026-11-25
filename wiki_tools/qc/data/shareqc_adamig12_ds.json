@@ -1,0 +1,19 @@
+{
+ "lists": {
+  "columnsGeneric": [
+   "Variable Name",
+   "Variable Label",
+   "Type",
+   "Codelist/ Controlled Terms",
+   "Core",
+   "CDISC Notes"
+  ],
+  "coreValues": [
+   "Perm",
+   "Cond",
+   "Req"
+  ]
+ },
+ "maps": {},
+ "source": "shareqc_adamig12_ds"
+}

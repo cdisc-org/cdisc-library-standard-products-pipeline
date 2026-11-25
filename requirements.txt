@@ -1,15 +1,13 @@
-openpyxl==3.0.4
-requests==2.22.0
+openpyxl==3.1.5
+requests==2.34.2
 xmltodict==0.12.0
-beautifulsoup4==4.8.1
-pytest==6.2.1
+beautifulsoup4==4.12.3
+pytest==8.3.4
 azure-functions
 azure-functions-durable
-azure-core==1.24.1
-aiohttp==3.6.2
-aiohttp-retry==1.0
-azure-storage-blob==12.3.1
-azure-cosmos ==4.3.0
+azure-core==1.41.0
+azure-storage-blob==12.31.1
+azure-cosmos==4.17.1
 python-dotenv
-markdownify
+markdownify==0.6.4
 markdown

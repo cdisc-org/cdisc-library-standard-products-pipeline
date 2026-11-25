@@ -29,10 +29,11 @@ def parse_arguments():
     parser.add_argument("-a", "--api_key", help="Library api key")
     parser.add_argument("-r", "--report_file", help="File containing document generation report", default="report.txt")
     parser.add_argument("-l", "--log_level", help="Minimum log level for all logs produced during document parsing.", default="info", choices=["debug", "info", "error"])
-    parser.add_argument("-s", "--spec_grabber_doc", help="Doc ID for automated spec grabber output", default="113593236")
     parser.add_argument("-i", "--ignore_errors", help="Include this flag if you'd like to ignore spec grabber errors", action="store_true")
     parser.add_argument("-o", "--output", help="Specifies output file")
     parser.add_argument("-od", "--output_directory", help="Directory to store output files")
+    parser.add_argument("--qc_report_dir", help="Folder for the QC report files", default="qc-reports")
+    parser.add_argument("--qc_strict", help="Include this flag to stop the run when QC finds problems (unless -i is also given)", action="store_true")
     args = parser.parse_args()
     return args
 
@@ -59,10 +60,9 @@ if __name__ == "__main__":
         config = Config({})
     
     config.add(constants.IGNORE_ERRORS, args.ignore_errors)
-    arguments = {
-        'spec_grabber_doc': args.spec_grabber_doc
-    }
-    factory = ProductFactory(username, password, api_key, **arguments)
+    config.add(constants.QC_REPORT_DIR, args.qc_report_dir)
+    config.add(constants.QC_STRICT, args.qc_strict)
+    factory = ProductFactory(username, password, api_key)
     product = factory.build_product(config)
     if product.product_category == "integrated":
         document_id = config.get(constants.SUMMARY)
@@ -70,6 +70,8 @@ if __name__ == "__main__":
         for entry in directory["list"]["entry"]:
             product_config = Config(product.generate_config(entry))
             product_config.add(constants.IGNORE_ERRORS, args.ignore_errors)
+            product_config.add(constants.QC_REPORT_DIR, args.qc_report_dir)
+            product_config.add(constants.QC_STRICT, args.qc_strict)
             sub_product = factory.build_product(product_config)
             sub_product.add_integrated_standard_link(product.build_self_link())
             sub_document = sub_product.generate_document()

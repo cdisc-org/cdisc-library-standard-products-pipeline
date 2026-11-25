@@ -2,13 +2,15 @@ import requests
 import json
 from utilities import logger
 from bs4 import BeautifulSoup
+from utilities.spec_grabber import run_spec_grabber, SpecGrabberOutput
+from wiki_tools.confluence import Confluence
 
 class WikiClient:
     
-    def __init__(self, username: str, password: str, spec_doc_id: str = None):
+    def __init__(self, username: str, password: str):
         self.username = username
         self.password = password
-        self.spec_doc_id = spec_doc_id
+        self._confluence = None
         self.wiki_base_url = "https://wiki.cdisc.org"
         self.content_api_base_url = f"{self.wiki_base_url}/rest/api/content/"
         self.macros = {
@@ -48,11 +50,6 @@ class WikiClient:
         else:
             raise Exception(f"Get request to {url} returned unsuccessful response {raw_data.status_code}")
     
-    def put_json(self, url, data):
-        raw_data = requests.put(url, data, auth=(self.username, self.password), headers={"Content-Type": "application/json"})
-        if raw_data.status_code != 200:
-            raise Exception(f"Put request to {url} returned unsuccessful response {raw_data.status_code}")
-        
     def get_wiki_table(self, document_id, table_name):
         base_url = f"{self.wiki_base_url}/ajax/confiforms/rest/filter.action?pageId={document_id}&f={table_name}&q="
         response = requests.get(base_url, auth=(self.username, self.password))
@@ -60,47 +57,17 @@ class WikiClient:
             raise Exception(f"Invalid url for wiki document {document_id} and table {table_name}")
         return json.loads(response.text)
     
-    def update_spec_grabber_content(self, product_type, version):
-        document_url = self.content_api_base_url + self.spec_doc_id
-        document_data = self.get_json(document_url)
-        document_version = document_data["version"]["number"]
-        with open("spec-grabber-template.json") as f:
-            post_value = json.load(f)
-        space_name, tables_name = self._get_spec_grabber_targets(product_type, version)
-        post_value["value"] = post_value["value"].format(space_name, tables_name)
-        document_data["version"]["number"] = document_data["version"]["number"] + 1
-        post_data = {
-            "version": document_data["version"],
-            "title": document_data["title"],
-            "type": document_data["type"],
-            "space": document_data["space"],
-            "body": {
-                "storage": post_value
-            }
-        }
-        self.put_json(document_url, json.dumps(post_data, indent=4, sort_keys=True))
-        return self.spec_doc_id
-    
-    def _get_spec_grabber_targets(self, product_type, version):
-        version_number = self._get_version_number(version)
-        target_mapping = {
-            "sdtm": ("SDTM"+str(version).replace("-", "DOT").replace(".", "DOT"), "SDTM tables"),
-            "sendig": ("SENDIG", "SENDIG domain tables"),
-            "adamig": (product_type.upper() + str(version).replace("-", "DOT").replace(".", "DOT"), "ADaMIG tables"),
-            "cdash": ("CMIG" + str(version_number+1).replace("-", "DOT").replace(".", "DOT"), "The CDASH Model"),
-            "cdashig": ("CMIG" + str(version).replace("-", "DOT").replace(".", "DOT"), "CDASHIG Metadata Tables")
-        }
-        default_space_name = product_type.upper() + str(version).replace("-", "DOT").replace(".", "DOT")
-        default_tables_name = product_type.upper() + " tables"
-        return target_mapping.get(product_type, (default_space_name, default_tables_name))
+    def get_confluence(self) -> Confluence:
+        """REST client for the spec grabber, using this client's basic auth."""
+        if self._confluence is None:
+            session = requests.Session()
+            session.auth = (self.username, self.password)
+            self._confluence = Confluence(self.wiki_base_url, session=session)
+        return self._confluence
 
-    def _get_version_number(self, version):
-        version = version.replace("-", ".")
-        version_values = [int(x, 10) for x in version.split('.')]
-        version_number = 0.0
-        for i, value in enumerate(version_values):
-            version_number = version_number + (value/(10.0**i))
-        return version_number
+    def run_spec_grabber(self, document_id, product_type, version) -> SpecGrabberOutput:
+        """Scrape the spec tables for a product (replaces update_spec_grabber_content + get_wiki_json)."""
+        return run_spec_grabber(self.get_confluence(), self.wiki_base_url, document_id, product_type, version)
 
     def download_file(self, file_path):
         url = f"{self.wiki_base_url}{file_path}"

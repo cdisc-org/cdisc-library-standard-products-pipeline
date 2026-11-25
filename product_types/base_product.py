@@ -4,9 +4,9 @@ import requests
 import csv
 import sys
 import re
-from bs4 import BeautifulSoup
 from utilities.transformer import Transformer
 from utilities import logger
+from utilities.load_qc import run_load_qc
 import utilities.constants as constants
 from bisect import bisect_left
 
@@ -144,34 +144,40 @@ class BaseProduct:
     def validate_document(self, document: dict):
         pass
 
-    def _parse_spec_grabber_output(self, output: str) -> csv.DictReader:
-        parser = BeautifulSoup(output, 'html.parser')
-        errors = self._parse_spec_grabber_errors(output)
-        if errors:
-            for error in errors:
+    def _get_spec_grabber_rows(self, product_type: str = None) -> csv.DictReader:
+        """Run the spec grabber for this product and return its rows.
+
+        The config's ``variables`` page is optional: when it is missing the root page
+        comes from the default space/title mapping for ``product_type``.
+        """
+        try:
+            document_id = self.config.get(constants.VARIABLES)
+        except KeyError:
+            document_id = None
+        output = self.wiki_client.run_spec_grabber(document_id, product_type or self.product_type, self.version)
+        reader = self._parse_spec_grabber_output(output)
+        run_load_qc(self, output.result)
+        return reader
+
+    def _parse_spec_grabber_output(self, output) -> csv.DictReader:
+        """``output`` is a ``SpecGrabberOutput`` (csv text + scrape errors)."""
+        if output.errors:
+            for error in output.errors:
                 logger.error(f"Spec grabber scrape error found: {error}")
-            if not self.config.get(constants.IGNORE_ERRORS):
+            try:
+                ignore_errors = self.config.get(constants.IGNORE_ERRORS)
+            except KeyError:  # Config.get raises on a False value, i.e. when -i was not given
+                ignore_errors = False
+            if not ignore_errors:
                 logger.error("Metadata pipeline unable to proceed due to spec grabber errors. Please fix them or use the -i (--ignore_errors) flag to ignore them.")
                 sys.exit(1)
             else:
                 logger.error("IGNORING SPEC GRABBER ERRORS")
-        data_table = parser.find("pre")
-        rows = data_table.string.splitlines()
+        rows = (output.csv or "").splitlines()
+        if not rows:
+            return csv.DictReader([])
         headers = [ x for x in list(csv.reader([rows[0]], delimiter=',', quotechar='"'))[0] ]
         return csv.DictReader(rows[1:], headers)
-    
-    def _parse_spec_grabber_errors(self, output):
-        parser = BeautifulSoup(output, 'html.parser')
-        info_table = parser.find("table", class_="confluenceTable")
-        table = info_table.find("tbody")
-        rows = table.find_all("tr")
-        errors = []
-        for row in rows:
-            if "Scrape Errors" in row.text:     
-                errors_list = row.find_all("li")
-                for error in errors_list:        
-                    errors.append(error.text)
-        return errors
 
     def _validate_links(self, obj: dict):
         keys_to_validate = ["priorVersion", "model", "modelClassVariable", "codelist",  \

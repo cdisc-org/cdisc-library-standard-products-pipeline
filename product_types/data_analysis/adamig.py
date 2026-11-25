@@ -98,19 +98,12 @@ class ADAMIG(ADAM):
         return varsets
     
     def get_variables(self) -> [dict]:
-        try:
-            document_id = self.config.get(constants.VARIABLES)
-        except KeyError:
-            document_id = self.wiki_client.update_spec_grabber_content(self.version_prefix[:-1], self.version)
         variables = []
-        json_data = self.wiki_client.get_wiki_json(document_id)
-        variables_data = json_data.get("body", {}).get("view", {}).get("value")
-        if variables_data:
-            reader = self._parse_spec_grabber_output(variables_data)
-            for row in reader:
-                variable = self._build_variable(row)
-                variables.append(variable)
-            logger.info(f"Finished loading {len(variables)} variables")
+        reader = self._get_spec_grabber_rows(self.version_prefix[:-1])
+        for row in reader:
+            variable = self._build_variable(row)
+            variables.append(variable)
+        logger.info(f"Finished loading {len(variables)} variables")
         return variables
     
     def validate_document(self, document: dict):

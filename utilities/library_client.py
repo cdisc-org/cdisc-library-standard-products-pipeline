@@ -7,7 +7,7 @@ from functools import cache
 retry_strategy = Retry(
     total=3,
     status_forcelist=[429, 502, 503, 504, 408],
-    method_whitelist=["GET", "POST"]
+    allowed_methods=["GET", "POST"]
 )
 adapter = HTTPAdapter(max_retries=retry_strategy)
 http = requests.Session()
