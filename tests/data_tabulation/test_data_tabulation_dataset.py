@@ -25,7 +25,7 @@ def test_dataset_creation(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
     dataset = Dataset(mock_dataset_data, "1", sdtm)
     assert dataset.name == mock_dataset_data.get("name")
     assert dataset.label == mock_dataset_data.get("label")
@@ -47,7 +47,7 @@ def test_dataset_creation_with_invalid_link_characters(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
     mock_dataset_data["name"] = "cool class"
     dataset = Dataset(mock_dataset_data, "1", sdtm)
     assert dataset.name == mock_dataset_data.get("name")
@@ -71,7 +71,7 @@ def test_to_json(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
     dataset = Dataset(mock_dataset_data, "1", sdtm)
     json_data = dataset.to_json()
     assert "_links" in json_data

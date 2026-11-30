@@ -43,7 +43,8 @@ def has_wiki_macro(html: str) -> bool:
     """The macros' ``$hasWIKIMacro`` test, extended to storage format."""
     if any(s in html for s in ('class="jira-issue', 'class="status-macro', 'class="aui-message')):
         return True
-    return bool(re.search(r'<ac:structured-macro[^>]*ac:name="(jira|status)"', html))
+    # Older pages still store some macros as <ac:macro> instead of <ac:structured-macro>.
+    return bool(re.search(r'<ac:(?:structured-)?macro[^>]*ac:name="(jira|status)"', html))
 
 
 def strip_wiki_macros(html: str) -> str:
@@ -51,11 +52,19 @@ def strip_wiki_macros(html: str) -> str:
     html = JIRA_RESOLVABLE.sub("", html)
     html = JIRA_UNRESOLVABLE.sub("", html)
     html = STATUS_MACRO.sub("", html)
-    if "<ac:structured-macro" in html:
+    if "<ac:structured-macro" in html or "<ac:macro" in html:
         soup = BeautifulSoup(html, "html.parser")
         for m in soup.find_all("ac:structured-macro"):
             if m.get("ac:name") in _SF_MACROS_TO_DROP:
                 m.decompose()
+        # FIX: older pages store the macro as <ac:macro>. Its settings (server, key, ...)
+        # are dropped. Any other text inside it is kept, because it shows on the page
+        # and the spec grabber keeps it too (e.g. a stray quote typed into the macro).
+        for m in soup.find_all("ac:macro"):
+            if m.get("ac:name") in _SF_MACROS_TO_DROP:
+                for p in m.find_all("ac:parameter"):
+                    p.decompose()
+                m.unwrap()
         html = str(soup)
     return html
 

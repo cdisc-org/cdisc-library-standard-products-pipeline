@@ -30,7 +30,7 @@ def test_variable_creation_with_domain(mock_wiki_client, mock_library_client, mo
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     variable = Variable(mock_variable_data, cdash)
     assert variable.name == mock_variable_data.get("CDASH Variable")
     assert variable.label == mock_variable_data.get("CDASH Variable Label")
@@ -60,7 +60,7 @@ def test_variable_creation_with_class(mock_wiki_client, mock_library_client, moc
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     mock_variable_data["Domain"] = None
     variable = Variable(mock_variable_data, cdash)
     assert variable.name == mock_variable_data.get("CDASH Variable")
@@ -91,7 +91,7 @@ def test_domain_variable_creation_with_invalid_link_characters(mock_wiki_client,
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     mock_variable_data["Domain"] = "cool domain"
     mock_variable_data["CDASH Variable"] = "cool variable"
     variable = Variable(mock_variable_data, cdash)
@@ -109,7 +109,7 @@ def test_class_variable_creation_with_invalid_link_characters(mock_wiki_client, 
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     mock_variable_data["Domain"] = None
     mock_variable_data["Observation Class"] = "class.name with invalid characters"
     mock_variable_data["CDASH Variable"] = "cool variable"
@@ -128,7 +128,7 @@ def test_to_json(mock_wiki_client, mock_library_client, mock_cdash_summary, mock
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     variable = Variable(mock_variable_data, cdash)
     json_data = variable.to_json()
     assert json_data.get("_links") == variable.links
@@ -155,7 +155,7 @@ def test_get_variable_mapping_target_type(mock_wiki_client,
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     variable = Variable(mock_variable_data, cdash)
     variable.parent_class_name = parent_class_name
     mapping_target_type = variable._get_mapping_target_type()
@@ -187,7 +187,7 @@ def test_get_variable_mapping_target_variable_type(mock_wiki_client,
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     variable = Variable(mock_variable_data, cdash)
     variable.parent_class_name = parent_class_name
     variable.parent_domain_name = parent_domain_name
@@ -218,7 +218,7 @@ def test_get_mapping_parent(mock_library_client,
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     variable = Variable(mock_variable_data, cdash)
     variable.parent_class_name = parent_class_name
     variable.parent_domain_name = parent_domain_name

@@ -90,19 +90,30 @@ def resolve_page_param(src: PageSource, value: str, default_space: str) -> Page 
 class Confluence:
     """Minimal Confluence Data Center REST client.
 
-    Auth is a personal access token (DC 7.9+): ``CONFLUENCE_TOKEN`` env var or
-    the ``token`` argument. ``CONFLUENCE_URL`` supplies the base URL.
+    Login, first match wins:
+
+    1. a session passed in (the pipeline passes one with its own login);
+    2. a personal access token: the ``token`` argument or ``CONFLUENCE_TOKEN``;
+    3. username and password: ``CONFLUENCE_USERNAME`` and ``CONFLUENCE_PASSWORD``,
+       the same variables the pipeline uses.
+
+    The base URL is ``base_url``, else ``CONFLUENCE_URL``, else ``https://wiki.cdisc.org``.
     """
+
+    DEFAULT_URL = "https://wiki.cdisc.org"
 
     def __init__(self, base_url: str | None = None, token: str | None = None,
                  session: requests.Session | None = None, timeout: float = 60):
-        self.base = (base_url or os.environ.get("CONFLUENCE_URL", "")).rstrip("/")
-        if not self.base:
-            raise ValueError("Confluence base URL missing (pass base_url or set CONFLUENCE_URL)")
+        self.base = (base_url or os.environ.get("CONFLUENCE_URL") or self.DEFAULT_URL).rstrip("/")
         token = token or os.environ.get("CONFLUENCE_TOKEN")
         self.s = session or requests.Session()
         if token:
             self.s.headers["Authorization"] = f"Bearer {token}"
+        elif session is None:
+            username = os.environ.get("CONFLUENCE_USERNAME")
+            password = os.environ.get("CONFLUENCE_PASSWORD")
+            if username and password:
+                self.s.auth = (username, password)
         self.s.headers.setdefault("Accept", "application/json")
         self.timeout = timeout
         self._cache: dict[str, Page] = {}

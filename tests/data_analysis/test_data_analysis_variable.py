@@ -39,7 +39,7 @@ def test_variable_creation(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     variable = Variable(mock_variable_data, adamig)
     datastructure = Datastructure(mock_datastructure_data, adamig)
     variable.set_parent_datastructure(datastructure)
@@ -63,7 +63,7 @@ def test_variable_creation_with_invalid_link_characters(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     mock_datastructure_data["name"] = "cool class"
     datastructure = Datastructure(mock_datastructure_data, adamig)
     mock_variable_data["Variable Name"] = "cool variable"
@@ -91,7 +91,7 @@ def test_to_json(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     variable = Variable(mock_variable_data, adamig)
     json_data = variable.to_json()
     assert json_data.get("_links") == variable.links
@@ -115,7 +115,7 @@ def test_set_value_list(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     variable = Variable(mock_variable_data, adamig)
     variable.set_value_list(value_list_string)
     assert variable.value_list == expected_value_list

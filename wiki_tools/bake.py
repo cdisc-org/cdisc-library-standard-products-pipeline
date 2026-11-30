@@ -210,10 +210,18 @@ def bake_page(src: PageSource, page: Page, reports: str = "snapshot", only: set[
     return BakeResult(page, new, replaced, log)
 
 
-def inventory(body: str) -> dict[str, int]:
-    """Which user macros from the repo a page uses (and how many times)."""
+# Every macro start tag, including the older <ac:macro> form.
+_ANY_MACRO = re.compile(r'<ac:(?:structured-)?macro\b[^>]*\bac:name="([^"]+)"')
+
+
+def inventory(body: str, all_macros: bool = False) -> dict[str, int]:
+    """Which user macros from the repo a page uses (and how many times).
+
+    With ``all_macros``, every macro on the page is counted, including Confluence's
+    own (info, expand, jira, ...) and any user macro this package doesn't know, so
+    macros installed under an unexpected name can be found."""
     counts: dict[str, int] = {}
-    for m in _START.finditer(body):
-        if m.group(1) in REGISTRY:
+    for m in (_ANY_MACRO if all_macros else _START).finditer(body):
+        if all_macros or m.group(1) in REGISTRY:
             counts[m.group(1)] = counts.get(m.group(1), 0) + 1
     return counts

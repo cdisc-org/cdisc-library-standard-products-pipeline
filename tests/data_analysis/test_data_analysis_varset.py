@@ -35,7 +35,7 @@ def test_varset_creation(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     datastructure = Datastructure(mock_datastructure_data, adamig)
     varset = Varset(mock_varset_data, adamig)
     varset.set_parent_datastructure(datastructure)
@@ -59,7 +59,7 @@ def test_varset_creation_with_invalid_link_characters(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     datastructure = Datastructure(mock_datastructure_data, adamig)
     mock_varset_data["name"] == "name with.invalid characters"
     mock_varset_data["parentDatastructure"] == "cool datastructure"
@@ -87,7 +87,7 @@ def test_to_json(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     datastructure = Datastructure(mock_datastructure_data, adamig)
     varset = Varset(mock_varset_data, adamig)
     varset.set_parent_datastructure(datastructure)

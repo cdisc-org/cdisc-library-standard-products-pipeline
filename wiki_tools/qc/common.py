@@ -122,6 +122,7 @@ class QCResult:
     faq_label: str = "Metadata Check User Macros FAQ"
     page_title: str | None = None
     params: dict = field(default_factory=dict)
+    suppressed: bool = False     # the page's QC macro has Suppress Output = true
 
     @property
     def ok(self) -> bool:
@@ -139,7 +140,8 @@ class QCResult:
 
     def to_dict(self) -> dict:
         return {"checker": self.checker, "page": self.page_title, "params": self.params,
-                "ok": self.ok, "has_wiki_macro": self.has_wiki_macro, "findings": self.findings}
+                "ok": self.ok, "suppressed": self.suppressed, "has_wiki_macro": self.has_wiki_macro,
+                "findings": self.findings}
 
     def to_storage(self, body_html: str = "", suppress: bool = False) -> str:
         """Re-create the macro's on-page output (banner, body, findings).

@@ -23,6 +23,7 @@ from utilities import constants, logger
 from wiki_tools.qc import CHECKERS, find_checker_instances, run_checker
 from wiki_tools.qc.engines import AdamQC, CdashIGQC, CdashModelQC, IGQC, ModelQC, parse_body
 from wiki_tools.qc.report import build_report, write_report
+from wiki_tools.storage import as_bool
 
 # (pattern on "<product type>-<version>", checker). First match wins.
 # Integrated (TIG) products are matched on "integrated/<product>-<subtype>-<version>".
@@ -122,6 +123,7 @@ def check_scraped_pages(checker, result, product_type):
             for name, params, body in instances:
                 r = run_checker(name, body, **params)
                 r.page_title = page.title
+                r.suppressed = as_bool(params.get("Suppress", False))
                 results.append((page, r))
             continue
         r = run_checker(checker, page.body, **derive_params(checker, page, result, product_type))
@@ -146,9 +148,11 @@ def run_load_qc(product, scrape_result):
     report = build_report(source, scrape_result.root, results)
     summary = report["summary"]
     logger.info(f"QC ({checker}): {summary['checks']} checks, {summary['passed']} passed, "
-                f"{summary['failed']} failed, {summary['findings']} findings")
+                f"{summary['failed']} failed, {summary['suppressed']} suppressed, {summary['findings']} findings")
     for entry in report["results"]:
-        if not entry["ok"]:
+        if not entry["ok"] and entry["suppressed"]:
+            logger.info(f"QC: {entry['page']} has {len(entry['findings'])} suppressed finding(s)")
+        elif not entry["ok"]:
             logger.warning(f"QC: {entry['page']} has {len(entry['findings'])} finding(s)")
             for finding in entry["findings"]:
                 logger.debug(f"QC: {entry['page']}: {finding}")

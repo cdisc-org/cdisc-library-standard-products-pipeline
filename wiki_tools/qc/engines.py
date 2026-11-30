@@ -26,7 +26,7 @@ table) and the macro's parameters, and returns a :class:`QCResult` whose
 ``findings`` list matches the strings the macro printed.
 
 Places where the port intentionally differs from the macro are marked
-``FIX:``; each is listed in MIGRATION.md.
+``FIX:``; each is explained where it is made.
 """
 from __future__ import annotations
 

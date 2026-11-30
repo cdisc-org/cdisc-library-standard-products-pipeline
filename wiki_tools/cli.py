@@ -1,6 +1,7 @@
 """Command-line interface.
 
-Connection: ``--url``/``--token`` or ``CONFLUENCE_URL``/``CONFLUENCE_TOKEN``.
+Connection: ``--url``/``--token`` or ``CONFLUENCE_URL``/``CONFLUENCE_TOKEN``; without a token,
+``CONFLUENCE_USERNAME``/``CONFLUENCE_PASSWORD`` (the pipeline's login). URL default: https://wiki.cdisc.org.
 Offline: ``--tree export.json`` (a list of {id,title,space_key,parent_id,body}).
 Pages are given as a numeric id or ``SPACE:Title``.
 """
@@ -14,6 +15,7 @@ import sys
 from . import bake as bakemod
 from .confluence import Confluence, InMemoryConfluence, Page, PageSource, descendants
 from .qc import CHECKERS, check_page, run_checker
+from .qc.profiles import CHECKER_ALIASES
 from .qc.report import build_report, write_report
 from .reports import tree
 from .scraper import SpecScraper, raw_view
@@ -77,10 +79,10 @@ def cmd_qc(a):
     results = [(p, r) for p in pages for r in check_page(p, a.checker, **_params(a.param))]
     failed = 0
     for p, r in results:
-        failed += not r.ok
+        failed += not r.ok and not r.suppressed
         if not a.json:
-            print(r.to_text())
-        if a.post_comment and not r.ok:
+            print(r.to_text() + (" (suppressed on the page)" if r.suppressed and not r.ok else ""))
+        if a.post_comment and not r.ok and not r.suppressed:
             src.add_comment(p, r.to_storage())
     report = build_report(src, root, results)
     if a.json:
@@ -119,13 +121,20 @@ def cmd_inventory(a):
     src = _source(a)
     root = _page(src, a.root)
     total: dict[str, int] = {}
+    def label(name):
+        return name if not a.all or name in bakemod.REGISTRY else f"{name} [not handled]"
+
     for p in [root] + descendants(src, root):
-        inv = bakemod.inventory(p.body)
+        inv = bakemod.inventory(p.body, all_macros=a.all)
         if inv:
-            print(f"{p.id}\t{p.title}\t" + ", ".join(f"{k}×{v}" for k, v in sorted(inv.items())))
+            print(f"{p.id}\t{p.title}\t" + ", ".join(f"{label(k)}×{v}" for k, v in sorted(inv.items())))
             for k, v in inv.items():
                 total[k] = total.get(k, 0) + v
-    print("\nTotals:", ", ".join(f"{k}×{v}" for k, v in sorted(total.items())) or "none", file=sys.stderr)
+    print("\nTotals:", ", ".join(f"{label(k)}×{v}" for k, v in sorted(total.items())) or "none")
+    if a.all:
+        print("\n[not handled] means wiki_tools has no QC check or bake rule for that macro. That's expected for\n"
+              "Confluence's own macros (info, note, expand, jira, status, ...). Any other one may be a user\n"
+              "macro installed under a different name.")
 
 
 def cmd_bake(a):
@@ -157,13 +166,14 @@ def cmd_list(a):
     for name in sorted(CHECKERS):
         c = CHECKERS[name]
         app = getattr(getattr(c, "p", None), "app_name", None) or type(c).__name__
-        print(f"{name:30s} {app}")
+        alias = f" (installed name for {CHECKER_ALIASES[name]})" if name in CHECKER_ALIASES else ""
+        print(f"{name:30s} {app}{alias}")
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m wiki_tools.cli", description=__doc__.split("\n")[0])
-    ap.add_argument("--url", help="Confluence base URL (or CONFLUENCE_URL)")
-    ap.add_argument("--token", help="Personal access token (or CONFLUENCE_TOKEN)")
+    ap.add_argument("--url", help="Confluence base URL (or CONFLUENCE_URL; default https://wiki.cdisc.org)")
+    ap.add_argument("--token", help="Personal access token (or CONFLUENCE_TOKEN). Without one, CONFLUENCE_USERNAME and CONFLUENCE_PASSWORD are used")
     ap.add_argument("--tree", help="Offline page-tree JSON instead of the REST API")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -209,6 +219,7 @@ def main(argv=None):
 
     s = sub.add_parser("inventory", help="which repo macros are used on which pages")
     s.add_argument("root")
+    s.add_argument("--all", action="store_true", help="list every macro, flagging ones wiki_tools doesn't handle")
     s.set_defaults(fn=cmd_inventory)
 
     s = sub.add_parser("bake", help="replace macro instances with static output")

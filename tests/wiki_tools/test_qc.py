@@ -32,7 +32,7 @@ def test_title_case():
 
 
 def test_all_checkers_registered():
-    assert len(CHECKERS) == 19
+    assert len(CHECKERS) == 21   # 19 macros + 2 installed-name aliases
 
 
 # ------------------------------------------------------------------ IG family
@@ -226,3 +226,32 @@ def test_finding_text_typos_fixed():
     text = "\n".join(r.findings)
     for typo in ("is a not a", "csodelist", "confirm to", "varaible", "goverannce"):
         assert typo not in text
+
+
+def test_old_style_jira_macro_is_dropped_but_stray_text_kept():
+    jira = ('<ac:macro ac:name="jira"><ac:parameter ac:name="showSummary">false</ac:parameter>'
+            '<ac:parameter ac:name="server">Issue Tracker (JIRA)</ac:parameter>'
+            '<ac:parameter ac:name="key">SDTM-1407</ac:parameter>&quot;</ac:macro>')
+    cols = load_data("clibqc_sdtm30")["lists"]["columnsGeneric"]
+    rows = [["1", "--CONC", f"Agent Concentration{jira}", "Num", "", "Qualifier", "", "", "C1234", "Amount.", "Note.", ""]]
+    r = run_checker("clibqc_sdtm30", table(cols, rows), Purpose="Findings")
+    text = "\n".join(r.findings)
+    assert "Issue Tracker" not in text and "SDTM-1407" not in text
+    assert r.has_wiki_macro
+
+
+def test_suppressed_macro_is_marked():
+    body = qc_macro("shareqc_sdtmig34_ds", {"Domain": "AE", "Class": "Events", "Suppress": "true"},
+                    ig34([["AETERM", "reported term", "Char", "", "Topic", "Verbatim.", "Req"]]))
+    [r] = check_page(Page("1", "AE", "X", body))
+    assert r.findings and r.suppressed
+
+
+def test_installed_macro_name_is_recognised_with_its_settings():
+    cols = load_data("clibqc_sdtm30")["lists"]["columnsGeneric"]
+    rows = [["1", "DOMAIN", "Domain Abbreviation", "Char", "", "Identifier", "", "Domain", "C49558",
+             "An abbreviation.", "<p>May not be null.</p><p>Allowed value: CO</p>", ""]]
+    body = qc_macro("clibqc_sdtm30_ds", {"Purpose": "CO", "Suppress": "true"}, table(cols, rows))
+    [r] = check_page(Page("1", "Comments (CO)", "X", body))
+    assert r.checker == "clibqc_sdtm30" and r.params["Purpose"] == "CO" and r.suppressed
+    assert any("Notes does not have an ending period" in f for f in r.findings)

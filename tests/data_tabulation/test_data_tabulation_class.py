@@ -24,7 +24,7 @@ def test_class_creation(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
     class_obj = DataTabulationClass(mock_class_data, "1", sdtm)
     assert class_obj.name == mock_class_data.get("name")
     assert class_obj.label == mock_class_data.get("label")
@@ -45,7 +45,7 @@ def test_class_creation_with_invalid_link_characters(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
     mock_class_data["name"] = "cool class"
     class_obj = DataTabulationClass(mock_class_data, "1", sdtm)
     assert class_obj.name == mock_class_data.get("name")
@@ -68,7 +68,7 @@ def test_to_json(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
     class_obj = DataTabulationClass(mock_class_data, "1", sdtm)
     json_data = class_obj.to_json()
     assert "_links" in json_data

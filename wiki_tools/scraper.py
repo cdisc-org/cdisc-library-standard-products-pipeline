@@ -13,7 +13,7 @@ Fidelity notes
   can be diffed byte-for-byte against the macro's for the SDTM 3.0 cut-over.
 * Velocity treats ``""`` as *true* in ``#if``; only null/false are falsy.
   :func:`vt` reproduces that where it changes behaviour.
-* Known macro bugs are reproduced unless marked ``FIX:``; see MIGRATION.md.
+* Known macro bugs are reproduced unless marked ``FIX:``.
 """
 from __future__ import annotations
 

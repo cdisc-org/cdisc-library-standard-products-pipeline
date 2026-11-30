@@ -78,7 +78,7 @@ def test_clean_page_passes_and_report_is_written(tmp_path):
     src = sdtmig_tree(table(IG34, [GOOD]))
     output = run_spec_grabber(src, "", None, "sdtmig", "3-4")
     report = run_load_qc(product({constants.QC_REPORT_DIR: str(tmp_path)}), output.result)
-    assert report["summary"] == {"checks": 1, "passed": 1, "failed": 0, "findings": 0}
+    assert report["summary"] == {"checks": 1, "passed": 1, "failed": 0, "suppressed": 0, "findings": 0}
     files = sorted(p.suffix for p in tmp_path.iterdir())
     assert files == [".json", ".md"]
     saved = json.loads(next(tmp_path.glob("*.json")).read_text())
@@ -122,3 +122,15 @@ def test_unwritable_report_folder_only_warns(tmp_path):
     result = run_spec_grabber(src, "", None, "sdtmig", "3-4").result
     report = run_load_qc(product({constants.QC_REPORT_DIR: str(blocker / "sub")}), result)
     assert report["summary"]["checks"] == 1
+
+
+def test_suppressed_findings_are_reported_but_not_failures(tmp_path):
+    body = qc_macro("shareqc_sdtmig34_ds", {"Domain": "AE", "Class": "Events", "Suppress": "true"},
+                    table(IG34, [GOOD, BAD]))
+    src = sdtmig_tree(body)
+    result = run_spec_grabber(src, "", None, "sdtmig", "3-4").result
+    report = run_load_qc(product({constants.QC_STRICT: True, constants.QC_REPORT_DIR: str(tmp_path)}), result)
+    assert report["summary"]["failed"] == 0 and report["summary"]["suppressed"] == 1
+    assert report["summary"]["findings"] == 0
+    md = next(tmp_path.glob("*.md")).read_text()
+    assert "## Suppressed" in md and "not in title case" in md

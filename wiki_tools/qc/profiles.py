@@ -161,7 +161,16 @@ def build_checkers() -> dict:
         target_column="Tabulation Target", target_words=("tabulation", "tabulation"), tig=True))
     c["shareqc_cdashmodel_ds"] = CdashModelQC()
     c["shareqc_sdtmig33_dsmt"] = DatasetTextQC()
+    for alias, name in CHECKER_ALIASES.items():
+        c[alias] = c[name]
     return c
 
+
+# The name a macro was installed under in Confluence can differ from its file name in the
+# confluence-macros repo. The page stores the installed name, so both must be recognised.
+CHECKER_ALIASES = {
+    "clibqc_sdtm30_ds": "clibqc_sdtm30",    # seen on the SDTM v3.0 pages
+    "clibqc_ssig40_ds": "clibqc_ssig40",    # assumed to follow the same pattern
+}
 
 CHECKERS = build_checkers()

@@ -215,6 +215,11 @@ class BaseProduct:
             "adamct": {},
             "cdashct": {}
         }
+        # Older packages, newest first, searched only when a codelist isn't in the latest one.
+        self._older_codelist_packages = {
+            f"{codelist_type}ct": [p["href"] for p in packages if p["title"].lower().startswith(codelist_type)][-2::-1]
+            for codelist_type in ("send", "sdtm", "adam", "cdash")
+        }
         for package_type, latest_package in package_types.items():
             logger.debug(f"Building map of submissionValue -> concept id for {package_type} using latest package {latest_package}")
             try:
@@ -235,10 +240,21 @@ class BaseProduct:
         return codelists
     
     def parse_codelist_submission_values(self, codelist: str) -> [str]:
+        """Codelist submission values from a "Controlled Terms, Codelist or Format" cell.
+
+        Values are written in parentheses, e.g. "(NY)", and a cell can list several,
+        separated by line breaks, ";", "or", or nothing at all: "(NCOMPLT)(PROTMLST)".
+        Each value in parentheses is taken. A cell with no parentheses is split on those
+        separators instead. (The old character-class pattern split on any single
+        "\\", "n", "o", "r", "|" or ";", and could not separate "(A)(B)".)
+        """
         if not codelist:
             return []
-        input_values = [ct.strip() for ct in re.split(r'[\n|;|\\n|or]', codelist) if ct]
-        return [value.replace('(', "").replace(")", "") for value in input_values if value]
+        in_parentheses = [v.strip() for v in re.findall(r"\(([^()]*)\)", codelist)]
+        if in_parentheses:
+            return [v for v in in_parentheses if v]
+        parts = re.split(r"\\n|\n|;|\|| or ", codelist)
+        return [p.strip() for p in parts if p.strip()]
 
     def _get_described_value_domain(self, codelist: str) -> str:
         described_value_domain_mapping = {
@@ -256,7 +272,32 @@ class BaseProduct:
                 if concept_id:
                     logger.debug(f"Found a matching concept id for term {codelist_term}: {concept_id}")
                     return codelist_type, concept_id
+        # Not in the latest package: the codelist may have been retired since this standard
+        # was written. The codelist link is version-agnostic, so an older package's concept
+        # id still gives the right link.
+        for codelist_type in self.codelist_types:
+            concept_id, package = self._find_in_older_packages(codelist_type, codelist_term)
+            if concept_id:
+                logger.warning(f"Codelist {codelist_term} is not in the latest {codelist_type} package; "
+                               f"using {concept_id} from {package}")
+                return codelist_type, concept_id
         logger.error(f"Failed finding a matching concept id for codelist term {codelist_term}")
+        return None, None
+
+    def _find_in_older_packages(self, codelist_type: str, codelist_term: str) -> (str, str):
+        """Look for a codelist in older packages, newest first. Each package is loaded at most once."""
+        older = getattr(self, "_older_codelist_packages", {}).get(codelist_type, [])
+        loaded = self.__dict__.setdefault("_older_codelist_maps", {})
+        for href in older:
+            if href not in loaded:
+                try:
+                    package = self.library_client.get_api_json(href)
+                    loaded[href] = {c["submissionValue"]: c["conceptId"] for c in package["codelists"]}
+                except Exception:
+                    logger.error(f"Unable to load codelist package {href}")
+                    loaded[href] = {}
+            if codelist_term in loaded[href]:
+                return loaded[href][codelist_term], href
         return None, None
 
     def _get_latest_codelist_with_type(self, codelist_type: str, packages: [dict]) -> str:

@@ -48,15 +48,19 @@ def build_report(src, root: Page, results: list[tuple[Page, QCResult]], now: _dt
             "findings": [_plain(f) for f in r.findings],
         })
         entries.append(d)
-    failed = sum(1 for e in entries if not e["ok"])
+    # Findings on a page whose QC macro has Suppress Output = true are listed, but the
+    # author chose to hide them, so they don't count as failures.
+    failed = sum(1 for e in entries if not e["ok"] and not e["suppressed"])
+    suppressed = sum(1 for e in entries if not e["ok"] and e["suppressed"])
     return {
         "run_at": now.isoformat(timespec="seconds"),
         "root": {"id": root.id, "title": root.title, "space": root.space_key, "url": _page_url(src, root)},
         "summary": {
             "checks": len(entries),
-            "passed": len(entries) - failed,
+            "passed": len(entries) - failed - suppressed,
             "failed": failed,
-            "findings": sum(len(e["findings"]) for e in entries),
+            "suppressed": suppressed,
+            "findings": sum(len(e["findings"]) for e in entries if not e["suppressed"]),
         },
         "results": entries,
     }
@@ -69,19 +73,32 @@ def to_markdown(report: dict) -> str:
         f"# QC report: {title}",
         "",
         f"Run at {report['run_at']} (UTC). "
-        f"{s['checks']} checks: {s['passed']} passed, {s['failed']} failed, {s['findings']} findings.",
+        f"{s['checks']} checks: {s['passed']} passed, {s['failed']} failed, "
+        f"{s['suppressed']} suppressed, {s['findings']} findings.",
         "",
     ]
     if not report["results"]:
         lines.append("No QC checks found on these pages.")
-    failed = [e for e in report["results"] if not e["ok"]]
+    failed = [e for e in report["results"] if not e["ok"] and not e["suppressed"]]
+    suppressed = [e for e in report["results"] if not e["ok"] and e["suppressed"]]
     passed = [e for e in report["results"] if e["ok"]]
-    for e in failed:
+
+    def page_section(e, level="##"):
         name = f"[{e['page']}]({e['page_url']})" if e.get("page_url") else e["page"]
-        lines += [f"## {name}", "", f"Checker `{e['checker']}`, page version {e['page_version']}: "
-                  f"{len(e['findings'])} finding(s)", ""]
-        lines += [f"- {f}" for f in e["findings"]]
-        lines.append("")
+        out = [f"{level} {name}", "", f"Checker `{e['checker']}`, page version {e['page_version']}: "
+               f"{len(e['findings'])} finding(s)", ""]
+        out += [f"- {f}" for f in e["findings"]]
+        out.append("")
+        return out
+
+    for e in failed:
+        lines += page_section(e)
+    if suppressed:
+        lines += ["## Suppressed", "",
+                  "These pages' QC macros have Suppress Output set, so the author chose to hide the findings. "
+                  "They don't count as failures.", ""]
+        for e in suppressed:
+            lines += page_section(e, "###")
     if passed:
         lines += ["## Passed", ""]
         for e in passed:

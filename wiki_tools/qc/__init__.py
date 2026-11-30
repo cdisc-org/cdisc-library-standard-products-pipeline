@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ..confluence import Page
-from ..storage import macro_bodies, macro_body_html, macro_params
+from ..storage import as_bool, macro_bodies, macro_body_html, macro_params
 from .common import QCResult
 from .profiles import CHECKERS
 
@@ -42,5 +42,6 @@ def check_page(page: Page, checker: str | None = None, **params) -> list[QCResul
     for name, p, body in find_checker_instances(page.body):
         r = run_checker(name, body, **{**p, **params})
         r.page_title = page.title
+        r.suppressed = as_bool(p.get("Suppress", False))
         results.append(r)
     return results

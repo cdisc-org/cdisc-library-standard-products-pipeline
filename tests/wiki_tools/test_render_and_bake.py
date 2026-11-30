@@ -231,3 +231,20 @@ def test_cli_bake_dry_run(tmp_path, capsys):
     src.add(Page("1", "P", "X", m("noprint", body="<p>hi</p>")))
     cli.main(["--tree", _export(src, tmp_path), "bake", "1", "--out-dir", str(tmp_path / "bk")])
     assert (tmp_path / "bk" / "1.after.xml").read_text() == '<div class="NoPrint"><p>hi</p></div>'
+
+
+def test_bake_unwraps_installed_qc_macro_name():
+    inner = "<table><tbody><tr><th>A</th></tr></tbody></table>"
+    body = qc_macro("clibqc_sdtm30_ds", {"Purpose": "CO"}, inner)
+    assert inventory(body) == {"clibqc_sdtm30_ds": 1}
+    res = bake_page(InMemoryConfluence(), Page("1", "P", "X", body))
+    assert "clibqc_sdtm30_ds" not in res.new_body and inner in res.new_body
+
+
+def test_inventory_all_lists_unknown_and_old_style_macros():
+    body = (qc_macro("clibqc_sdtm30_ds", {}, "<p>x</p>")
+            + '<ac:structured-macro ac:name="info"><ac:rich-text-body><p>i</p></ac:rich-text-body></ac:structured-macro>'
+            + '<ac:structured-macro ac:name="mystery_qc_v9"><ac:rich-text-body><p>y</p></ac:rich-text-body></ac:structured-macro>'
+            + '<ac:macro ac:name="jira"><ac:parameter ac:name="key">SDTM-1</ac:parameter></ac:macro>')
+    assert inventory(body) == {"clibqc_sdtm30_ds": 1}
+    assert inventory(body, all_macros=True) == {"clibqc_sdtm30_ds": 1, "info": 1, "mystery_qc_v9": 1, "jira": 1}
