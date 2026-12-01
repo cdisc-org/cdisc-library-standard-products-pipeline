@@ -56,7 +56,7 @@ https://wiki.cdisc.org/pages/viewinfo.action?pageId=118327784
 
 * -c, --config: Specify path to config file
 * -u, --username: Confluence username (Can also be stored in the environment variable CONFLUENCE_USERNAME)
-* -p, --password: Confluence password (Can also be stored in the environment variable CONFLUENCE_PASSWORD)
+* -k, --token: Confluence Personal Access Token (PAT) (Can also be stored in the environment variable CONFLUENCE_TOKEN)
 * -a, --api_key: CDISC library api key (Can also be stored in the environment variable LIBRARY_API_KEY)
 * -r, --report_file: File to log report output. Defaults to report.txt
 * -l, --log_level: Log level for all reporting. Options: info, debug, error. Defaults to info
@@ -65,7 +65,7 @@ https://wiki.cdisc.org/pages/viewinfo.action?pageId=118327784
 
 Once the config or environment variables are set up, the pipeline can be run using the following command:
 
-`python .\parse_document.py -u '<confluence_username>' -p '<confluence_password>' -a '<api_key>' -l '<log_level>' -i`
+`python .\parse_document.py -u '<confluence_username>' -k '<confluence_pat_token>' -a '<api_key>' -l '<log_level>' -i`
 
 ex: `python .\parse_document.py -c config -l 'info' -i -o log.txt`
 
@@ -82,7 +82,7 @@ To load informative content into the database, for example, for TIG v 1-0:
 - Set the env variables (or use the defined command line arguments):
 
    - `CONFLUENCE_USERNAME`
-   - `CONFLUENCE_PASSWORD`
+   - `CONFLUENCE_TOKEN`
    - `COSMOSDB_CONNECTION_STRING_DEV`
    - `COSMOSDB_DATABASE_NAME_DEV`
    - `COSMOSDB_IG_DOCS_TABLE_NAME_DEV`

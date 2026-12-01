@@ -25,7 +25,7 @@ def parse_arguments():
     parser = argparse.ArgumentParser()
     parser.add_argument("-c", "--config", help="Config file for metadata locations")
     parser.add_argument("-u", "--username", help="Confluence username")
-    parser.add_argument("-p", "--password", help="Confluence password")
+    parser.add_argument("-k", "--token", help="Confluence Personal Access Token (PAT)")
     parser.add_argument("-a", "--api_key", help="Library api key")
     parser.add_argument("-r", "--report_file", help="File containing document generation report", default="report.txt")
     parser.add_argument("-l", "--log_level", help="Minimum log level for all logs produced during document parsing.", default="info", choices=["debug", "info", "error"])
@@ -39,13 +39,13 @@ def parse_arguments():
 if __name__ == "__main__":
     args = parse_arguments()
     username = args.username or os.environ.get(constants.CONFLUENCE_USERNAME)
-    password = args.password or os.environ.get(constants.CONFLUENCE_PASSWORD)
+    token = args.token or os.environ.get(constants.CONFLUENCE_TOKEN)
     api_key = args.api_key or os.environ.get(constants.LIBRARY_API_KEY)
     if not username:
         logger.error("Missing required username. Username must be provided as an argument or defined in the environment variable `CONFLUENCE_USERNAME`")
         exit(1)
-    if not password:
-        logger.error("Missing required password. Password must be provided as an argument or defined in the environment variable `CONFLUENCE_PASSWORD`")
+    if not token:
+        logger.error("Missing required token. A Confluence Personal Access Token must be provided as an argument (-k/--token) or defined in the environment variable `CONFLUENCE_TOKEN`")
         exit(1)
     if not api_key:
         logger.error("Missing required api_key. API_KEY must be provided as an argument or defined in the environment variable `LIBRARY_API_KEY`")
@@ -62,7 +62,7 @@ if __name__ == "__main__":
     arguments = {
         'spec_grabber_doc': args.spec_grabber_doc
     }
-    factory = ProductFactory(username, password, api_key, **arguments)
+    factory = ProductFactory(username, token, api_key, **arguments)
     product = factory.build_product(config)
     if product.product_category == "integrated":
         document_id = config.get(constants.SUMMARY)
