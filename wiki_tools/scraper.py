@@ -574,7 +574,13 @@ class SpecScraper:
             o = 0
             if "Sequencing" in opts:
                 ds, oc = state["dataset"], state["obsclass"]
-                if vt(ds) or not vt(oc) or oc not in class_count:
+                # FIX: a page named after a variable role (Identifiers, Timing, Qualifiers,
+                # Topic) starts its own numbering. The repo macro carried one count across
+                # all such pages of a class (so SDTM v3.0 Timing continued at 22 after the
+                # Identifiers); the macro installed on the wiki restarted each one at 1,
+                # which is what the published standards use.
+                role_page = jmatches(VARIABLE_ROLE, _trim_obs(page.title))
+                if vt(ds) or not vt(oc) or oc not in class_count or role_page:
                     o = 0
                 else:
                     o = class_count[oc]

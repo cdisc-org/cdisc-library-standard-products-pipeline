@@ -1,3 +1,4 @@
+from wiki_tools.confluence import InMemoryConfluence, Page
 from wiki_tools.scraper import SpecScraper
 
 
@@ -83,3 +84,35 @@ def test_rest_client_login_order(monkeypatch):
     s.auth = ("pipeline", "login")
     monkeypatch.delenv("CONFLUENCE_TOKEN")
     assert Confluence(session=s).s.auth == ("pipeline", "login")
+
+
+def _model_table(names, role="Identifier"):
+    head = ["Variable Name", "Variable Label", "Type", "Role", "Notes"]
+    rows = "".join(f"<tr><td>{n}</td><td>Label {n}</td><td>Char</td><td>{role}</td><td>Note.</td></tr>" for n in names)
+    return "<table><tbody><tr>" + "".join(f"<th>{h}</th>" for h in head) + "</tr>" + rows + "</tbody></table>"
+
+
+def test_identifiers_and_timing_pages_are_numbered_separately():
+    # SDTM v3.0 layout: Identifiers, with AP Identifiers under it, then Timing, all under the root
+    src = InMemoryConfluence()
+    src.add(Page("1", "SDTM Tables", "SDTM3DOT0"))
+    src.add(Page("2", "Identifiers", "SDTM3DOT0", _model_table(["STUDYID", "DOMAIN", "USUBJID"]), parent_id="1"))
+    src.add(Page("3", "AP Identifiers", "SDTM3DOT0", _model_table(["APID", "SREL"]), parent_id="2"))
+    src.add(Page("4", "Timing", "SDTM3DOT0", _model_table(["VISITNUM", "VISIT", "--DTC"], "Timing"), parent_id="1"))
+    res = SpecScraper(src, "").scrape(src.get_page("1"), "Library")
+    seq = {pid: [(r["Variable Name"], r["Seq. for Order"]) for r in res.tables[pid]] for pid in ("2", "3", "4")}
+    assert seq["2"] == [("STUDYID", 1), ("DOMAIN", 2), ("USUBJID", 3)]
+    assert seq["3"] == [("APID", 1), ("SREL", 2)]
+    assert seq["4"] == [("VISITNUM", 1), ("VISIT", 2), ("--DTC", 3)]      # not 4, 5, 6
+    assert res.tables["4"][0]["Observation Class"] == res.tables["2"][0]["Observation Class"]
+
+
+def test_class_numbering_still_continues_across_pages_of_one_class():
+    src = InMemoryConfluence()
+    src.add(Page("1", "SDTM Tables", "SDTM3DOT0"))
+    src.add(Page("2", "Findings Observation Class", "SDTM3DOT0", parent_id="1"))
+    src.add(Page("3", "Findings Variables", "SDTM3DOT0", _model_table(["--TESTCD", "--TEST"], "Topic"), parent_id="2"))
+    src.add(Page("4", "Findings Results", "SDTM3DOT0", _model_table(["--ORRES", "--STRESC"], "Result Qualifier"), parent_id="2"))
+    res = SpecScraper(src, "").scrape(src.get_page("1"), "Library")
+    assert {r["Observation Class"] for p in ("3", "4") for r in res.tables[p]} == {"Findings-Findings"}
+    assert [r["Seq. for Order"] for p in ("3", "4") for r in res.tables[p]] == [1, 2, 3, 4]
