@@ -3,6 +3,7 @@ import logging
 import argparse
 from product_types.product_factory import ProductFactory
 from utilities.config import Config
+from dotenv import load_dotenv
 from utilities import logger
 import utilities.constants as constants
 
@@ -38,6 +39,7 @@ def parse_arguments():
 
 if __name__ == "__main__":
     args = parse_arguments()
+    load_dotenv()
     username = args.username or os.environ.get(constants.CONFLUENCE_USERNAME)
     token = args.token or os.environ.get(constants.CONFLUENCE_TOKEN)
     api_key = args.api_key or os.environ.get(constants.LIBRARY_API_KEY)
