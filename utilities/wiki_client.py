@@ -7,16 +7,12 @@ from wiki_tools.confluence import Confluence
 
 class WikiClient:
     
-    def __init__(self, token: str, spec_doc_id: str = None):
+    def __init__(self, token: str):
         self.token = token
         self.session = requests.Session()
         self.session.headers.update({"Authorization": f"Bearer {token}"})
-        self.spec_doc_id = spec_doc_id
         self.wiki_base_url = "https://wiki.cdisc.org"
         self.content_api_base_url = f"{self.wiki_base_url}/rest/api/content/"
-        self.macros = {
-            "summary": "35f2235a-e526-4b40-ad26-8161cd9defd7"
-        }
         self._confluence: Confluence | None = None
 
     def get_wiki_json(self, document_id, doc_format = "view", path = ""):
@@ -52,11 +48,6 @@ class WikiClient:
         else:
             raise Exception(f"Get request to {url} returned unsuccessful response {raw_data.status_code}")
     
-    def put_json(self, url, data):
-        raw_data = self.session.put(url, data, headers={"Content-Type": "application/json"})
-        if raw_data.status_code != 200:
-            raise Exception(f"Put request to {url} returned unsuccessful response {raw_data.status_code}")
-        
     def get_wiki_table(self, document_id, table_name):
         base_url = f"{self.wiki_base_url}/ajax/confiforms/rest/filter.action?pageId={document_id}&f={table_name}&q="
         response = self.session.get(base_url)
