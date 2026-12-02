@@ -10,6 +10,7 @@ from tests.conftest import (
     mock_cdash_summary,
 )
 from utilities import constants
+from utilities.spec_grabber import SpecGrabberOutput
 
 
 @pytest.fixture()
@@ -38,19 +39,14 @@ def mock_domain_data():
 
 @pytest.fixture()
 def mock_variable_data():
-    return {
-        "body": {
-            "view": {
-                "value": '<table class="confluenceTable"><tbody></tbody></table><pre>'
-                + "Seq. for Order,Case Report Form Completion Instructions,SDTMIG Target,Question Text,Controlled Terminology Codelist Name,Implementation Options,Implementation Notes,CDASHIG Variable Label,CDASHIG Variable,Data Type,CDASHIG Core,DRAFT CDASHIG Definition,Observation Class,Prompt,Subset Controlled Terminology/CDASH Codelist Name,Domain,Data Collection Scenario,Mapping Instructions,Order Number"
-                + "\n20,&quot;CRF Instr for CMDOSFRQ.&quot;,CMDOSFRQ,What was the CMDOSFRQ?,(FREQ),N/A,&quot;Impl Notes for CMDOSFRQ&quot;,CM Dosing Frequency per Interval,CMDOSFRQ,Char,O,Defininion for CMDOSFRQ.,Interventions,Frequency,(CMDOSFRQ),CM,N/A,Mapping Instr.,20"
-                + "\n7,&quot;CRF Instr for DSDECOD.&quot;,DSDECOD,[Sponsor-defined],(PROTMLST);(OTHEVENT),N/A,&quot;Details for DSDECOD&quot;,Standardized Disposition Term,DSDECOD,Char,R/C,Definition of DSDECOD,Events,[Sponsor-defined],N/A,DS,PROTOCOL MILESTONE/OTHER EVENT,Mapping Instr for DSDECOD.,7"
-                + "\n12,&quot;CRF Instr for IEORRES.&quot;,IEORRES,What is the result?,N/A,N/A,&quot;Impl Notes for IEORRES&quot;,I/E Criterion Original Result,IEORRES,Char,HR,IEORRES Description.,Findings,(Result),(NY),IE,N/A,Mapping Instr.,12"
-                + "\n39,&quot;CRF instr for VSPOS.&quot;,VSPOS,Q for VSPOS?,(POSITION),N/A,&quot;VSPOS Impl notes.&quot;,Vital Signs Position of Subject,VSPOS,Char,R/C,Description for VSPOS.,Findings,Position,(VSPOS),VS,N/A,Mapping Instr.,20"
-                + "</pre>"
-            }
-        }
-    }
+    return SpecGrabberOutput(
+        csv="Seq. for Order,Case Report Form Completion Instructions,SDTMIG Target,Question Text,Controlled Terminology Codelist Name,Implementation Options,Implementation Notes,CDASHIG Variable Label,CDASHIG Variable,Data Type,CDASHIG Core,DRAFT CDASHIG Definition,Observation Class,Prompt,Subset Controlled Terminology/CDASH Codelist Name,Domain,Data Collection Scenario,Mapping Instructions,Order Number"
+        + "\n20,\"CRF Instr for CMDOSFRQ.\",CMDOSFRQ,What was the CMDOSFRQ?,(FREQ),N/A,\"Impl Notes for CMDOSFRQ\",CM Dosing Frequency per Interval,CMDOSFRQ,Char,O,Defininion for CMDOSFRQ.,Interventions,Frequency,(CMDOSFRQ),CM,N/A,Mapping Instr.,20"
+        + "\n7,\"CRF Instr for DSDECOD.\",DSDECOD,[Sponsor-defined],(PROTMLST);(OTHEVENT),N/A,\"Details for DSDECOD\",Standardized Disposition Term,DSDECOD,Char,R/C,Definition of DSDECOD,Events,[Sponsor-defined],N/A,DS,PROTOCOL MILESTONE/OTHER EVENT,Mapping Instr for DSDECOD.,7"
+        + "\n12,\"CRF Instr for IEORRES.\",IEORRES,What is the result?,N/A,N/A,\"Impl Notes for IEORRES\",I/E Criterion Original Result,IEORRES,Char,HR,IEORRES Description.,Findings,(Result),(NY),IE,N/A,Mapping Instr.,12"
+        + "\n39,\"CRF instr for VSPOS.\",VSPOS,Q for VSPOS?,(POSITION),N/A,\"VSPOS Impl notes.\",Vital Signs Position of Subject,VSPOS,Char,R/C,Description for VSPOS.,Findings,Position,(VSPOS),VS,N/A,Mapping Instr.,20",
+        errors=[],
+    )
 
 
 @pytest.mark.parametrize(
@@ -74,6 +70,7 @@ def test_get_classes(
         mock_cdash_summary,
         product_type,
         version,
+        None,  # product_subtype
         config,
     )
     mock_wiki_client.get_wiki_table.return_value = mock_classes_data
@@ -112,6 +109,7 @@ def test_get_domains(
         mock_cdash_summary,
         product_type,
         version,
+        None,  # product_subtype
         config,
     )
     mock_wiki_client.get_wiki_table.return_value = mock_domain_data
@@ -150,9 +148,10 @@ def test_get_variable_codelists(
         mock_cdash_summary,
         product_type,
         version,
+        None,  # product_subtype
         config,
     )
-    mock_wiki_client.get_wiki_json.return_value = mock_variable_data
+    mock_wiki_client.run_spec_grabber.return_value = mock_variable_data
     mock_library_client.get_api_json.side_effect = mock_products_payload
     cdash.codelist_mapping = cdash._get_codelist_mapping()
     variables = cdash.get_variables()
@@ -223,6 +222,7 @@ def test_get_all_prior_versions(
         mock_cdash_summary,
         product_type,
         version,
+        None,  # product_subtype
         config,
     )
     mock_library_client.get_api_json.side_effect = mock_products_payload

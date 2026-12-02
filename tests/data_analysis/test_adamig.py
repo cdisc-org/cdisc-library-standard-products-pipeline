@@ -81,7 +81,7 @@ def test_get_datastructures(
         mock_adamig_summary,
         product_type,
         version,
-        config,
+        None, config,
     )
     mock_wiki_client.get_wiki_table.return_value = mock_datastructure_data
     datastructures = adamig.get_datastructures()
@@ -118,7 +118,7 @@ def test_get_varsets(
         mock_adamig_summary,
         product_type,
         version,
-        config,
+        None, config,
     )
     mock_wiki_client.get_wiki_table.return_value = mock_varset_data
     varsets = adamig.get_varsets()
@@ -151,7 +151,7 @@ def test_get_all_prior_versions(
         mock_adamig_summary,
         product_type,
         version,
-        config,
+        None, config,
     )
     mock_library_client.get_api_json.side_effect = mock_products_payload
     prior_versions = adamig._get_all_prior_versions()

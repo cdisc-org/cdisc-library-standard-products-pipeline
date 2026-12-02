@@ -143,24 +143,17 @@ class SDTM(BaseProduct):
         Returns:
         Array of variables
         """
-        try:
-            document_id = self.config.get(constants.VARIABLES)
-        except KeyError:
-            document_id = self.wiki_client.update_spec_grabber_content(self.product_type, self.version)
         variables = []
-        json_data = self.wiki_client.get_wiki_json(document_id)
-        variables_data = json_data.get("body", {}).get("view", {}).get("value")
-        if variables_data:
-            reader = self._parse_spec_grabber_output(variables_data)
-            for row in reader:
-                parent_dataset_name = self.get_dataset_name(row.get("Dataset Name", ""))
-                parent_class_name = row["Observation Class"].removeprefix("SDTM ").removeprefix("SEND ")
-                parent_class_name = self.class_name_mappings.get(parent_class_name, parent_class_name)
-                parent_dataset = self._find_dataset(parent_dataset_name, datasets)
-                parent_class = self._find_class_by_name(parent_class_name, classes)
-                variable = variable = Variable(variable_data=row, parent_product=self, parent_class=parent_class, parent_dataset=parent_dataset)
-                BaseProduct.insert_by_ordinal(variables, variable)
-            logger.info("Finished loading variables")
+        reader = self._get_spec_grabber_rows()
+        for row in reader:
+            parent_dataset_name = self.get_dataset_name(row.get("Dataset Name", ""))
+            parent_class_name = row["Observation Class"].removeprefix("SDTM ").removeprefix("SEND ")
+            parent_class_name = self.class_name_mappings.get(parent_class_name, parent_class_name)
+            parent_dataset = self._find_dataset(parent_dataset_name, datasets)
+            parent_class = self._find_class_by_name(parent_class_name, classes)
+            variable = variable = Variable(variable_data=row, parent_product=self, parent_class=parent_class, parent_dataset=parent_dataset)
+            BaseProduct.insert_by_ordinal(variables, variable)
+        logger.info("Finished loading variables")
         return variables
 
     def _find_class(self, class_id: str, classes: DataTabulationClass) -> DataTabulationClass:

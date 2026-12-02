@@ -52,7 +52,7 @@ def test_get_classes(
         mock_sdtm_summary,
         product_type,
         version,
-        config,
+        None, config,
     )
     mock_wiki_client.get_wiki_table.return_value = mock_classes_data
     classes = sdtm.get_classes()
@@ -81,7 +81,7 @@ def test_get_datasets(
         mock_sdtm_summary,
         product_type,
         version,
-        config,
+        None, config,
     )
     mock_wiki_client.get_wiki_table.return_value = mock_dataset_data
     datasets = sdtm.get_datasets()
@@ -110,7 +110,7 @@ def test_get_all_prior_versions(
         mock_sdtm_summary,
         product_type,
         version,
-        config,
+        None, config,
     )
     mock_library_client.get_api_json.side_effect = mock_products_payload
     prior_versions = sdtm._get_all_prior_versions()
@@ -140,7 +140,7 @@ def test_get_described_value_domain(
         mock_sdtm_summary,
         "sdtm",
         version,
-        config,
+        None, config,
     )
     is_described_value_domain = sdtm._isdescribedvaluedomain(described_value_domain)
     assert is_described_value_domain == True
@@ -160,7 +160,7 @@ def test_get_qualifiesVariables_links(
         mock_sdtm_summary,
         "sdtm",
         version,
-        config,
+        None, config,
     )
     variable = Variable(mock_sdtm_variable_data, sdtm)
     variable.parent_class_name = "Findings"

@@ -94,36 +94,29 @@ class CDASH(BaseProduct):
         return domains
     
     def get_variables(self, scenarios = []) -> [dict]:
-        try:
-            document_id = self.config.get(constants.VARIABLES)
-        except KeyError:
-            document_id = self.wiki_client.update_spec_grabber_content(self.product_type, self.version)
         variables = []
-        json_data = self.wiki_client.get_wiki_json(document_id)
-        variables_data = json_data.get("body", {}).get("view", {}).get("value")
-        if variables_data:
-            reader = self._parse_spec_grabber_output(variables_data)
-            for row in reader:
-                parent_scenario = self._find_scenario(row, scenarios)
-                variable = Variable(row, self, parent_scenario=parent_scenario)
-                if self._iscodelist(variable.codelist) and variable.codelist != "N/A":
-                    codelist_submission_values = self.parse_codelist_submission_values(variable.codelist)
-                    variable.add_codelist_links(codelist_submission_values)
-                    variable.add_codelist_submission_values(codelist_submission_values)
-                elif self._isdescribedvaluedomain(variable.codelist) and variable.codelist != "N/A":
-                    variable.set_described_value_domain(variable.codelist)
-                elif variable.codelist and variable.codelist != "N/A":
-                    # The provided codelist is a value list
-                    variable.set_value_list(variable.codelist)
-                if variable.subset_codelist and variable.subset_codelist != "N/A":
-                    codelist_submission_values = self.parse_codelist_submission_values(variable.subset_codelist)
-                    variable.add_codelist_links(codelist_submission_values)
-                    variable.add_codelist_submission_values(codelist_submission_values)
-                variable.build_mapping_target_links()
-                variable.set_prior_version()
-                variable.validate()
-                variables.append(variable)
-            logger.info("Finished loading variables")
+        reader = self._get_spec_grabber_rows()
+        for row in reader:
+            parent_scenario = self._find_scenario(row, scenarios)
+            variable = Variable(row, self, parent_scenario=parent_scenario)
+            if self._iscodelist(variable.codelist) and variable.codelist != "N/A":
+                codelist_submission_values = self.parse_codelist_submission_values(variable.codelist)
+                variable.add_codelist_links(codelist_submission_values)
+                variable.add_codelist_submission_values(codelist_submission_values)
+            elif self._isdescribedvaluedomain(variable.codelist) and variable.codelist != "N/A":
+                variable.set_described_value_domain(variable.codelist)
+            elif variable.codelist and variable.codelist != "N/A":
+                # The provided codelist is a value list
+                variable.set_value_list(variable.codelist)
+            if variable.subset_codelist and variable.subset_codelist != "N/A":
+                codelist_submission_values = self.parse_codelist_submission_values(variable.subset_codelist)
+                variable.add_codelist_links(codelist_submission_values)
+                variable.add_codelist_submission_values(codelist_submission_values)
+            variable.build_mapping_target_links()
+            variable.set_prior_version()
+            variable.validate()
+            variables.append(variable)
+        logger.info("Finished loading variables")
         return variables
     
     def _find_scenario(self, variable_data, scenarios):

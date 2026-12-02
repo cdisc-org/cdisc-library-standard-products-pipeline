@@ -1,94 +1,156 @@
 # CDISC Standards Pipeline
 
-Pipeline for generating CDISC library json from the wiki for the following product types:
+Generates CDISC Library JSON from the wiki for SDTM, SDTMIG, SEND, ADaM, ADaMIG, CDASH and CDASHIG.
 
-* SDTM
-* SDTMIG
-* SEND
-* ADAM
-* ADAMIG
-* CDASH
-* CDASHIG
+The repo also contains `wiki_tools/`, which replaces the Confluence user macros (cdisc-org/confluence-macros) with Python scripts that use the Confluence REST API.
 
-#### Requirements
+## Setup
 
-##### Creating a virtual enviornment
+Requires Python 3.12.
 
-1. Install python 3.9
-2. Install virtualenv
-   `pip install virtualenv`
-3. Create a virtual env
-   `python3 -m venv <desired_virtual_env_path>`
-4. Activate virtual env
-   `<path_to_virtual_env>\Scripts\activate`
-5. Install requirements from `requirements.txt`
-   `pip install -r requirements.txt`
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
 
-#### Running the pipeline
+Set these as environment variables, in a `.env` file in the repo folder, or on the command line:
 
-##### Setup
+* `CONFLUENCE_TOKEN`
+* `LIBRARY_API_KEY`
 
-The pipeline requires the location of the expected wiki content be defined in 1 of 2 ways. 
+## Running the pipeline
 
-ex: https://wiki.cdisc.org/display/~nhaydel/ADaM+OCCDS+1.1+Metadata
-Page Information from the ... on the top-right of the page
-https://wiki.cdisc.org/pages/viewinfo.action?pageId=118327784
+The pipeline needs the wiki page ID for each metadata table. Get a page's ID from the `...` menu on the page > Page Information; it's the `pageId=` in the URL.
 
-1. Through a config file mapping expected metadata tables to a wiki document id (pageId=):
-    ```
-    {
-        "summary": "11111111",
-        "classMetadata": "11111111",
-        "domainsMetadata": "11111111",
-        "datasetMetadata": "11111111",
-        "datastructures": "11111111",
-        "variableSets": "11111111",
-        "variables": "11111111",
-        "scenarioMetadata": "11111111"
-    }
-   ```
-   Note: Some product types only require certain keys to appear in the config. For example SDTM based products only have classes, datasets, and variables so only those values would need to appear in the config when generating the json for that product type. Additionally, the variables specifier is optional. If a variables document is not specified in the config, the pipeline will automatically run the specgrabber for that product.
-2. Environment variables defined for each expected metadata table with the value being the associated document id. The environment variable names should match those shown in the config above.
+Put the IDs in a config file (see `configs/` for examples):
 
-##### Command
+```
+{
+    "summary": "11111111",
+    "classMetadata": "11111111",
+    "domainsMetadata": "11111111",
+    "datasetMetadata": "11111111",
+    "datastructures": "11111111",
+    "variableSets": "11111111",
+    "variables": "11111111",
+    "scenarioMetadata": "11111111"
+}
+```
 
-###### Arguments
+Only include the keys the product uses. For example, SDTM products only need classes, datasets and variables. You can also set each one as an environment variable with the same name.
 
-* -c, --config: Specify path to config file
-* -u, --username: Confluence username (Can also be stored in the environment variable CONFLUENCE_USERNAME)
-* -k, --token: Confluence Personal Access Token (PAT) (Can also be stored in the environment variable CONFLUENCE_TOKEN)
-* -a, --api_key: CDISC library api key (Can also be stored in the environment variable LIBRARY_API_KEY)
-* -r, --report_file: File to log report output. Defaults to report.txt
-* -l, --log_level: Log level for all reporting. Options: info, debug, error. Defaults to info
-* -i, --ignore_errors: Boolean flag for determining whether or not spec grabber/wiki document errors should stop pipeline execution. These errors will be reported either way.
-* -o, --output: Specifies output file
+Then run:
 
-Once the config or environment variables are set up, the pipeline can be run using the following command:
+```
+python .\parse_document.py -c .\configs\sdtmig-3-4.json -o sdtmig-3-4.json
+```
 
-`python .\parse_document.py -u '<confluence_username>' -k '<confluence_pat_token>' -a '<api_key>' -l '<log_level>' -i`
+Options:
 
-ex: `python .\parse_document.py -c config -l 'info' -i -o log.txt`
+* `-c, --config` - config file
+* `-k, --token` - Confluence login (default:`CONFLUENCE_TOKEN`)
+* `-a, --api_key` - Library API key (default: `LIBRARY_API_KEY`)
+* `-o, --output` - output file
+* `-od, --output_directory` - output folder
+* `-r, --report_file` - log file (default: `report.txt`)
+* `-l, --log_level` - `info`, `debug` or `error` (default: `info`)
+* `-i, --ignore_errors` - keep going when the spec grabber or QC finds errors (they're still logged)
+* `--qc_strict` - stop the run when QC finds problems (unless `-i` is also set)
+* `--qc_report_dir` - where QC reports go (default: `qc-reports`)
 
-##### Tests
+### Variables (spec grabber)
 
-Tests can be run by running the following command from the root directory of this repository:
+Variables are read from the spec tables on the wiki by `utilities/spec_grabber.py`. If `variables` is in the config, the pipeline uses the spec grabber settings on that page. Otherwise it uses the default space and page title for the product (`spec_grabber_targets` in the same file).
 
-`pytest`
+Scrape errors, such as a page with more than one table, stop the run unless `-i` is set.
 
-#### Informative Content
+### QC
 
-To load informative content into the database, for example, for TIG v 1-0:
+After reading the spec tables, the pipeline runs the metadata checks on them. Findings are logged and a report is written to `qc-reports/`. They don't stop the run unless `--qc_strict` is set.
 
-- Set the env variables (or use the defined command line arguments):
+The checker is picked from the product and version (`DEFAULT_CHECKERS` in `utilities/load_qc.py`). To use a different one, add `"qcChecker": "<name>"` to the config, or `"qcChecker": "none"` to skip QC. Run `python -m wiki_tools.cli list-checkers` to see the names.
 
-   - `CONFLUENCE_USERNAME`
-   - `CONFLUENCE_TOKEN`
-   - `COSMOSDB_CONNECTION_STRING_DEV`
-   - `COSMOSDB_DATABASE_NAME_DEV`
-   - `COSMOSDB_IG_DOCS_TABLE_NAME_DEV`
-   - `AZURE_CONNECTION_STRING` - blob storage connection string
-   - `ENVIRONMENT` - `cdisclibrary` blob storage environment (`dev`, `qa`, `stage`, or <empty> for prod)
+### Codelists
 
-- run the command:
+Codelist links are matched against the latest CT package in Library. If a codelist isn't in it (for example, it was retired), older packages are checked and a warning is logged.
 
-   `python load_ig.py -t https://wiki.cdisc.org/display/TATOBA/Tobacco+Implementation+Guide+Home -s tig -v 1-0`
+## Tests
+
+```
+pytest
+```
+
+## Informative content
+
+To load informative content into the database, for example TIG v1-0, set:
+
+* `CONFLUENCE_TOKEN`
+* `COSMOSDB_CONNECTION_STRING_DEV`
+* `COSMOSDB_DATABASE_NAME_DEV`
+* `COSMOSDB_IG_DOCS_TABLE_NAME_DEV`
+* `AZURE_CONNECTION_STRING` - blob storage connection string
+* `ENVIRONMENT` - `cdisclibrary` blob storage environment (`dev`, `qa`, `stage`, or empty for prod)
+
+Then run:
+
+```
+python load_ig.py -t https://wiki.cdisc.org/display/TATOBA/Tobacco+Implementation+Guide+Home -s tig -v 1-0
+```
+
+## Wiki tools
+
+`wiki_tools` uses the `CONFLUENCE_TOKEN`. Set `CONFLUENCE_URL` (or `--url`) to point at a different wiki.
+
+Pages can be given as an ID (`66272578`) or as `"SPACE:Title"`.
+
+### Spec scraper
+
+Shows what the pipeline reads from a page tree.
+
+```
+python -m wiki_tools.cli scrape 66272578 --format csv --out sdtmig-3-4.csv
+```
+
+Formats: `csv`, `csv-std`, `xml`, `table`, `json`. `--raw page|string|array|map` shows the intermediate steps for debugging.
+
+### QC
+
+Runs the same checks as the pipeline, without loading anything. Useful while a standard is being written.
+
+```
+python -m wiki_tools.cli qc 66272578 --tree-walk
+python -m wiki_tools.cli qc <page id> --checker shareqc_sdtmig34_ds --param Domain=AE --param Class=Events
+```
+
+* Each page is checked with the settings of the QC macro on it. Use `--checker` and `--param` for pages that don't have one.
+* Results print to the console and are saved to `qc-reports/` as `.json` and `.md`. Use `--no-report` to skip the files.
+* `--post-comment` adds the findings to the page as a comment.
+* `--strict` exits with code 1 if anything fails.
+* Findings on pages where the QC macro has Suppress Output turned on are listed separately and don't count as failures.
+
+### Reports
+
+```
+python -m wiki_tools.cli report specheads <page id>
+python -m wiki_tools.cli report doc-check <page id> --name "SDTMIG v3.4"
+python -m wiki_tools.cli report excerpts <page id> --outline
+```
+
+### Removing the macros from pages
+
+Before the user macros are uninstalled, pages that use them have to be "baked": each macro is replaced with the content it would have shown. QC macros are removed and the table inside is kept.
+
+```
+python -m wiki_tools.cli inventory <page id> --all
+python -m wiki_tools.cli bake <page id> --tree-walk --out-dir bake-review
+python -m wiki_tools.cli bake <page id> --tree-walk --write
+```
+
+`inventory --all` lists every macro under a page and marks the ones `wiki_tools` doesn't handle. Confluence's own macros (`jira`, `status`, `info`, `children` and so on) show up there too and can be ignored.
+
+Without `--write`, `bake` only saves before/after copies to `--out-dir`. With `--write` it updates the pages; the old versions stay in page history.
+
+Once a page is baked, `qc` can't read the macro's settings anymore, so use `--checker` and `--param`.
+
+Bake every page that `load_ig.py` reads before the macros are uninstalled.

@@ -14,9 +14,10 @@ from product_types.data_analysis.adamig import ADAMIG
 from product_types.data_analysis.adam import ADAM
 from product_types.integrated.integrated import Integrated
 
+
 class ProductFactory:
-    def __init__(self, username, token, api_key, **args):
-        self.wiki_client = WikiClient(username, token, args.pop('spec_grabber_doc',''))
+    def __init__(self, token, api_key):
+        self.wiki_client = WikiClient(token)
         self.api_key = api_key
         self.foundational_models = ["sdtm", "cdash", "adam"]
         self.transformer = Transformer()

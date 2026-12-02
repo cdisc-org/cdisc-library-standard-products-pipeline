@@ -22,7 +22,7 @@ def test_domain_creation(mock_wiki_client, mock_library_client, mock_cdash_summa
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     domain = Domain(mock_domain_data, cdash)
     assert domain.name == mock_domain_data.get("name")
     assert domain.label == mock_domain_data.get("label")
@@ -41,7 +41,7 @@ def test_domain_creation_with_invalid_link_characters(mock_wiki_client, mock_lib
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     mock_domain_data["name"] = "cool domain"
     domain = Domain(mock_domain_data, cdash)
     assert domain.name == mock_domain_data.get("name")
@@ -62,7 +62,7 @@ def test_to_json(mock_wiki_client, mock_library_client, mock_cdash_summary, mock
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     domain = Domain(mock_domain_data, cdash)
     json_data = domain.to_json()
     assert json_data.get("_links") == domain.links

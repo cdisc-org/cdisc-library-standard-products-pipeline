@@ -23,7 +23,7 @@ def test_scenario_creation(mock_wiki_client, mock_library_client, mock_cdash_sum
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     scenario = Scenario(mock_scenario_data, cdash)
     assert scenario.name == mock_scenario_data.get("name")
     assert scenario.label == mock_scenario_data.get("label")
@@ -41,7 +41,7 @@ def test_scenario_creation_with_invalid_link_characters(mock_wiki_client, mock_l
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     mock_scenario_data["parentDomain"] = "D M"
     mock_scenario_data["name"] = "cool scenario"
     scenario = Scenario(mock_scenario_data, cdash)
@@ -63,7 +63,7 @@ def test_to_json(mock_wiki_client, mock_library_client, mock_cdash_summary, mock
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     scenario = Scenario(mock_scenario_data, cdash)
     json_data = scenario.to_json()
     assert json_data.get("_links") == scenario.links

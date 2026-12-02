@@ -105,3 +105,6 @@ venv.bak/
 .mypy_cache/
 
 logs/
+
+# wiki_tools QC reports
+qc-reports/

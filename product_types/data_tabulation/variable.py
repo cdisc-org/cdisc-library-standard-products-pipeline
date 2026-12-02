@@ -73,7 +73,8 @@ class Variable(BaseVariable):
         self.product_type = parent_product.product_type
         self.name = variable_data.get("Variable Name", "").strip()
         self.name_no_prefix = variable_data.get("Variable Name (no prefix)")
-        self.label = self.transformer.get_raw_text(variable_data.get("Variable Label"))
+        # strip(): a line break at the end of the cell leaves a trailing space (e.g. GF.GFSEQID)
+        self.label = self.transformer.get_raw_text(variable_data.get("Variable Label")).strip()
         self.data_type = variable_data.get("Type")
         self.id = variable_data.get("id")
         self.ordinal = str(variable_data.get("Seq. for Order", "-1"))

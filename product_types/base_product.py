@@ -4,9 +4,9 @@ import requests
 import csv
 import sys
 import re
-from bs4 import BeautifulSoup
 from utilities.transformer import Transformer
 from utilities import logger
+from utilities.load_qc import run_load_qc
 import utilities.constants as constants
 from bisect import bisect_left
 
@@ -144,34 +144,40 @@ class BaseProduct:
     def validate_document(self, document: dict):
         pass
 
-    def _parse_spec_grabber_output(self, output: str) -> csv.DictReader:
-        parser = BeautifulSoup(output, 'html.parser')
-        errors = self._parse_spec_grabber_errors(output)
-        if errors:
-            for error in errors:
+    def _get_spec_grabber_rows(self, product_type: str = None) -> csv.DictReader:
+        """Run the spec grabber for this product and return its rows.
+
+        The config's ``variables`` page is optional: when it is missing the root page
+        comes from the default space/title mapping for ``product_type``.
+        """
+        try:
+            document_id = self.config.get(constants.VARIABLES)
+        except KeyError:
+            document_id = None
+        output = self.wiki_client.run_spec_grabber(document_id, product_type or self.product_type, self.version)
+        reader = self._parse_spec_grabber_output(output)
+        run_load_qc(self, output.result)
+        return reader
+
+    def _parse_spec_grabber_output(self, output) -> csv.DictReader:
+        """``output`` is a ``SpecGrabberOutput`` (csv text + scrape errors)."""
+        if output.errors:
+            for error in output.errors:
                 logger.error(f"Spec grabber scrape error found: {error}")
-            if not self.config.get(constants.IGNORE_ERRORS):
+            try:
+                ignore_errors = self.config.get(constants.IGNORE_ERRORS)
+            except KeyError:  # Config.get raises on a False value, i.e. when -i was not given
+                ignore_errors = False
+            if not ignore_errors:
                 logger.error("Metadata pipeline unable to proceed due to spec grabber errors. Please fix them or use the -i (--ignore_errors) flag to ignore them.")
                 sys.exit(1)
             else:
                 logger.error("IGNORING SPEC GRABBER ERRORS")
-        data_table = parser.find("pre")
-        rows = data_table.string.splitlines()
+        rows = (output.csv or "").splitlines()
+        if not rows:
+            return csv.DictReader([])
         headers = [ x for x in list(csv.reader([rows[0]], delimiter=',', quotechar='"'))[0] ]
         return csv.DictReader(rows[1:], headers)
-    
-    def _parse_spec_grabber_errors(self, output):
-        parser = BeautifulSoup(output, 'html.parser')
-        info_table = parser.find("table", class_="confluenceTable")
-        table = info_table.find("tbody")
-        rows = table.find_all("tr")
-        errors = []
-        for row in rows:
-            if "Scrape Errors" in row.text:     
-                errors_list = row.find_all("li")
-                for error in errors_list:        
-                    errors.append(error.text)
-        return errors
 
     def _validate_links(self, obj: dict):
         keys_to_validate = ["priorVersion", "model", "modelClassVariable", "codelist",  \
@@ -209,6 +215,11 @@ class BaseProduct:
             "adamct": {},
             "cdashct": {}
         }
+        # Older packages, newest first, searched only when a codelist isn't in the latest one.
+        self._older_codelist_packages = {
+            f"{codelist_type}ct": [p["href"] for p in packages if p["title"].lower().startswith(codelist_type)][-2::-1]
+            for codelist_type in ("send", "sdtm", "adam", "cdash")
+        }
         for package_type, latest_package in package_types.items():
             logger.debug(f"Building map of submissionValue -> concept id for {package_type} using latest package {latest_package}")
             try:
@@ -229,10 +240,21 @@ class BaseProduct:
         return codelists
     
     def parse_codelist_submission_values(self, codelist: str) -> [str]:
+        """Codelist submission values from a "Controlled Terms, Codelist or Format" cell.
+
+        Values are written in parentheses, e.g. "(NY)", and a cell can list several,
+        separated by line breaks, ";", "or", or nothing at all: "(NCOMPLT)(PROTMLST)".
+        Each value in parentheses is taken. A cell with no parentheses is split on those
+        separators instead. (The old character-class pattern split on any single
+        "\\", "n", "o", "r", "|" or ";", and could not separate "(A)(B)".)
+        """
         if not codelist:
             return []
-        input_values = [ct.strip() for ct in re.split(r'[\n|;|\\n|or]', codelist) if ct]
-        return [value.replace('(', "").replace(")", "") for value in input_values if value]
+        in_parentheses = [v.strip() for v in re.findall(r"\(([^()]*)\)", codelist)]
+        if in_parentheses:
+            return [v for v in in_parentheses if v]
+        parts = re.split(r"\\n|\n|;|\|| or ", codelist)
+        return [p.strip() for p in parts if p.strip()]
 
     def _get_described_value_domain(self, codelist: str) -> str:
         described_value_domain_mapping = {
@@ -250,7 +272,32 @@ class BaseProduct:
                 if concept_id:
                     logger.debug(f"Found a matching concept id for term {codelist_term}: {concept_id}")
                     return codelist_type, concept_id
+        # Not in the latest package: the codelist may have been retired since this standard
+        # was written. The codelist link is version-agnostic, so an older package's concept
+        # id still gives the right link.
+        for codelist_type in self.codelist_types:
+            concept_id, package = self._find_in_older_packages(codelist_type, codelist_term)
+            if concept_id:
+                logger.warning(f"Codelist {codelist_term} is not in the latest {codelist_type} package; "
+                               f"using {concept_id} from {package}")
+                return codelist_type, concept_id
         logger.error(f"Failed finding a matching concept id for codelist term {codelist_term}")
+        return None, None
+
+    def _find_in_older_packages(self, codelist_type: str, codelist_term: str) -> (str, str):
+        """Look for a codelist in older packages, newest first. Each package is loaded at most once."""
+        older = getattr(self, "_older_codelist_packages", {}).get(codelist_type, [])
+        loaded = self.__dict__.setdefault("_older_codelist_maps", {})
+        for href in older:
+            if href not in loaded:
+                try:
+                    package = self.library_client.get_api_json(href)
+                    loaded[href] = {c["submissionValue"]: c["conceptId"] for c in package["codelists"]}
+                except Exception:
+                    logger.error(f"Unable to load codelist package {href}")
+                    loaded[href] = {}
+            if codelist_term in loaded[href]:
+                return loaded[href][codelist_term], href
         return None, None
 
     def _get_latest_codelist_with_type(self, codelist_type: str, packages: [dict]) -> str:

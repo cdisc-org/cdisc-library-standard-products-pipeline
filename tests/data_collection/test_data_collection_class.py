@@ -22,7 +22,7 @@ def test_class_creation(mock_wiki_client, mock_library_client, mock_cdash_summar
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     class_obj = DataCollectionClass(mock_class_data, cdash)
     assert class_obj.name == mock_class_data.get("name")
     assert class_obj.label == mock_class_data.get("label")
@@ -40,7 +40,7 @@ def test_class_creation_with_invalid_link_characters(mock_wiki_client, mock_libr
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     mock_class_data["name"] = "invalid class.name /"
     class_obj = DataCollectionClass(mock_class_data, cdash)
     assert class_obj.name == mock_class_data.get("name")
@@ -60,7 +60,7 @@ def test_to_json(mock_wiki_client, mock_library_client, mock_cdash_summary, mock
         constants.CLASSES: "12345"
     })
     version = "5-0"
-    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, config)
+    cdash = CDASH(mock_wiki_client, mock_library_client,mock_cdash_summary,"cdash",version, None, config)
     class_obj = DataCollectionClass(mock_class_data, cdash)
     json_data = class_obj.to_json()
     assert json_data.get("_links") == class_obj.links

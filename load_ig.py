@@ -12,7 +12,6 @@ from collections import defaultdict
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
-    parser.add_argument("-u", "--username", help="Confluence username")
     parser.add_argument("-k", "--token", help="Confluence Personal Access Token (PAT)")
     parser.add_argument("-t", "--target_url", help="Highest level url of assumptions data", required=True)
     parser.add_argument("-s", "--standard")
@@ -43,9 +42,10 @@ if __name__ == "__main__":
     args = parse_arguments()
     logger = create_logger(args)
     load_dotenv()
-    username = args.username or os.environ.get(constants.CONFLUENCE_USERNAME)
     token = args.token or os.environ.get(constants.CONFLUENCE_TOKEN)
-    client = WikiClient(username, token)
+    if not token:
+        raise SystemExit("Confluence token required: pass -k/--token or set CONFLUENCE_TOKEN")
+    client = WikiClient(token)
     parser = Parser(client, logger=logger)
     documents: List[IGDocument] = parser.get_ig_document_tree(args.target_url, args.standard, args.version)
     logger.info(f"{len(documents)} documents found.")

@@ -6,6 +6,25 @@ from unittest.mock import patch
 from utilities import constants
 from tests.conftest import mock_library_client, mock_wiki_client, mock_sdtm_summary
 
+
+class _Parent:
+    """Stands in for the Class or Dataset object SDTM.get_variables() looks up for a row
+    (by "Observation Class" / "Dataset Name") and passes to Variable."""
+
+    def __init__(self, name, kind):
+        self.name = name
+        self.links = {"self": {"href": f"/mdr/sdtm/5-0/{kind}/{name}", "title": name}}
+        self.variables = []
+
+    def add_variable(self, variable):
+        self.variables.append(variable)
+
+
+def parents_for(row):
+    parent_class = _Parent(row["Observation Class"], "classes")
+    parent_dataset = _Parent(row["Dataset Name"], "datasets") if row.get("Dataset Name") else None
+    return {"parent_class": parent_class, "parent_dataset": parent_dataset}
+
 @pytest.fixture()
 def mock_variable_data():
     return {
@@ -32,8 +51,8 @@ def test_class_variable_creation(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
-    variable = Variable(mock_variable_data, sdtm)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
+    variable = Variable(mock_variable_data, sdtm, **parents_for(mock_variable_data))
     assert variable.name == mock_variable_data.get("Variable Name")
     assert variable.examples == mock_variable_data.get("Examples")
     assert variable.label == mock_variable_data.get("Variable Label")
@@ -61,9 +80,9 @@ def test_dataset_variable_creation(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
     mock_variable_data["Dataset Name"] = "DM"
-    variable = Variable(mock_variable_data, sdtm)
+    variable = Variable(mock_variable_data, sdtm, **parents_for(mock_variable_data))
     assert variable.name == mock_variable_data.get("Variable Name")
     assert variable.examples == mock_variable_data.get("Examples")
     assert variable.label == mock_variable_data.get("Variable Label")
@@ -91,10 +110,10 @@ def test_variable_creation_invalid_link_characters(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
     mock_variable_data["Variable Name"] = "cool variable"
     mock_variable_data["Observation Class"] = "cool class"
-    variable = Variable(mock_variable_data, sdtm)
+    variable = Variable(mock_variable_data, sdtm, **parents_for(mock_variable_data))
     assert variable.name == mock_variable_data.get("Variable Name")
     assert variable.examples == mock_variable_data.get("Examples")
     assert variable.label == mock_variable_data.get("Variable Label")
@@ -121,8 +140,8 @@ def test_to_json(mock_library_client,
     })
     version = "5-0"
     product_type = "sdtm"
-    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, config)
-    variable = Variable(mock_variable_data, sdtm)
+    sdtm = SDTM(mock_wiki_client, mock_library_client,mock_sdtm_summary,product_type,version, None, config)
+    variable = Variable(mock_variable_data, sdtm, **parents_for(mock_variable_data))
     json_data = variable.to_json()
     assert "_links" in json_data
     assert json_data.get("name") == variable.name

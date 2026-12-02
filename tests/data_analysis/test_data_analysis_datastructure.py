@@ -23,7 +23,7 @@ def test_datastructure_creation(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     datastructure = Datastructure(mock_datastructure_data, adamig)
     assert datastructure.name == mock_datastructure_data.get("name")
     assert datastructure.label == mock_datastructure_data.get("label")
@@ -44,7 +44,7 @@ def test_datastructure_creation_with_invalid_link_characters(mock_library_client
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     mock_datastructure_data["name"] == "name with.invalid characters"
     datastructure = Datastructure(mock_datastructure_data, adamig)
     assert datastructure.name == mock_datastructure_data.get("name")
@@ -67,7 +67,7 @@ def test_to_json(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     datastructure = Datastructure(mock_datastructure_data, adamig)
     json_data = datastructure.to_json()
     assert json_data.get("_links") == datastructure.links
@@ -85,7 +85,7 @@ def test_codelist_creation(mock_library_client,
         constants.DATASTRUCTURES: "12345"
     })
     version = "5-0"
-    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, config)
+    adamig= ADAMIG(mock_wiki_client, mock_library_client,mock_adamig_summary,"adamig",version, None, config)
     mock = Mock(return_value=("latest","C66769"))
     adamig._get_concept_data = mock
     adam_variable = adamig._build_variable(mock_adam_variable_data)
