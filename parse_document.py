@@ -63,10 +63,6 @@ if __name__ == "__main__":
     config.add(constants.QC_REPORT_DIR, args.qc_report_dir)
     config.add(constants.QC_STRICT, args.qc_strict)
     factory = ProductFactory(token, api_key)
-    arguments = {
-        'spec_grabber_doc': args.spec_grabber_doc
-    }
-    factory = ProductFactory(token, api_key)
     product = factory.build_product(config)
     if product.product_category == "integrated":
         document_id = config.get(constants.SUMMARY)

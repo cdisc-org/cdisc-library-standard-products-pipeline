@@ -125,7 +125,8 @@ def test_empty_output_gives_no_rows():
     assert list(_Product(Config({}))._parse_spec_grabber_output(SpecGrabberOutput("", []))) == []
 
 
-def test_wiki_client_uses_basic_auth():
-    confluence = WikiClient("user", "secret").get_confluence()
+def test_wiki_client_uses_token():
+    confluence = WikiClient("tok").get_confluence()
     assert confluence.base == "https://wiki.cdisc.org"
-    assert confluence.s.auth == ("user", "secret")
+    assert confluence.s.headers["Authorization"] == "Bearer tok"
+    assert confluence.s.auth is None

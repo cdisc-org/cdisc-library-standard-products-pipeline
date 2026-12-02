@@ -17,7 +17,7 @@ from product_types.integrated.integrated import Integrated
 
 class ProductFactory:
     def __init__(self, token, api_key, **args):
-        self.wiki_client = WikiClient(token, args.pop('spec_grabber_doc',''))
+        self.wiki_client = WikiClient(token))
         self.api_key = api_key
         self.foundational_models = ["sdtm", "cdash", "adam"]
         self.transformer = Transformer()
