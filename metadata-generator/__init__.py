@@ -19,16 +19,15 @@ def main(config: dict) -> str:
     logger.addHandler(console_handler)
 
     # get necessary environment variables
-    username = os.environ.get(constants.CONFLUENCE_USERNAME)
-    password = os.environ.get(constants.CONFLUENCE_PASSWORD)
+    token = os.environ.get(constants.CONFLUENCE_TOKEN)
     api_key = os.environ.get(constants.LIBRARY_API_KEY)
 
     blob_service = BlobService("generated-json")
     # generate json
     Config.validate_config_data(config)
     config = Config(config)
-    config.add(constants.IGNORE_ERRORS, True) # Ignores spec grabber errors by default
-    factory = ProductFactory(username, password, api_key, **{})
+    config.add(constants.IGNORE_ERRORS, True)
+    factory = ProductFactory(token, api_key)
     product = factory.build_product(config)
     product_document = product.generate_document()
     product.validate_document(product_document)

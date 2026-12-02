@@ -1,7 +1,7 @@
 """Command-line interface.
 
-Connection: ``--url``/``--token`` or ``CONFLUENCE_URL``/``CONFLUENCE_TOKEN``; without a token,
-``CONFLUENCE_USERNAME``/``CONFLUENCE_PASSWORD`` (the pipeline's login). URL default: https://wiki.cdisc.org.
+Connection: ``--token`` or ``CONFLUENCE_TOKEN``;
+URL default: https://wiki.cdisc.org.
 Offline: ``--tree export.json`` (a list of {id,title,space_key,parent_id,body}).
 Pages are given as a numeric id or ``SPACE:Title``.
 """
@@ -173,7 +173,7 @@ def cmd_list(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m wiki_tools.cli", description=__doc__.split("\n")[0])
     ap.add_argument("--url", help="Confluence base URL (or CONFLUENCE_URL; default https://wiki.cdisc.org)")
-    ap.add_argument("--token", help="Personal access token (or CONFLUENCE_TOKEN). Without one, CONFLUENCE_USERNAME and CONFLUENCE_PASSWORD are used")
+    ap.add_argument("--token", help="Personal access token (or CONFLUENCE_TOKEN).")
     ap.add_argument("--tree", help="Offline page-tree JSON instead of the REST API")
     sub = ap.add_subparsers(dest="cmd", required=True)
 

@@ -16,8 +16,7 @@ pip install -r requirements.txt
 
 Set these as environment variables, in a `.env` file in the repo folder, or on the command line:
 
-* `CONFLUENCE_USERNAME`
-* `CONFLUENCE_PASSWORD`
+* `CONFLUENCE_TOKEN`
 * `LIBRARY_API_KEY`
 
 ## Running the pipeline
@@ -50,7 +49,7 @@ python .\parse_document.py -c .\configs\sdtmig-3-4.json -o sdtmig-3-4.json
 Options:
 
 * `-c, --config` - config file
-* `-u, --username`, `-p, --password` - Confluence login (default: `CONFLUENCE_USERNAME` / `CONFLUENCE_PASSWORD`)
+* `-k, --token` - Confluence login (default:`CONFLUENCE_TOKEN`)
 * `-a, --api_key` - Library API key (default: `LIBRARY_API_KEY`)
 * `-o, --output` - output file
 * `-od, --output_directory` - output folder
@@ -86,8 +85,7 @@ pytest
 
 To load informative content into the database, for example TIG v1-0, set:
 
-* `CONFLUENCE_USERNAME`
-* `CONFLUENCE_PASSWORD`
+* `CONFLUENCE_TOKEN`
 * `COSMOSDB_CONNECTION_STRING_DEV`
 * `COSMOSDB_DATABASE_NAME_DEV`
 * `COSMOSDB_IG_DOCS_TABLE_NAME_DEV`
@@ -102,7 +100,7 @@ python load_ig.py -t https://wiki.cdisc.org/display/TATOBA/Tobacco+Implementatio
 
 ## Wiki tools
 
-`wiki_tools` uses the same `CONFLUENCE_USERNAME` and `CONFLUENCE_PASSWORD`. Set `CONFLUENCE_TOKEN` to use a personal access token instead, or `CONFLUENCE_URL` (or `--url`) to point at a different wiki.
+`wiki_tools` uses the `CONFLUENCE_TOKEN`. Set `CONFLUENCE_URL` (or `--url`) to point at a different wiki.
 
 Pages can be given as an ID (`66272578`) or as `"SPACE:Title"`.
 

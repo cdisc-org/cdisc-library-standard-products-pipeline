@@ -90,31 +90,21 @@ def resolve_page_param(src: PageSource, value: str, default_space: str) -> Page 
 class Confluence:
     """Minimal Confluence Data Center REST client.
 
-    Login, first match wins:
-
-    1. a session passed in (the pipeline passes one with its own login);
-    2. a personal access token: the ``token`` argument or ``CONFLUENCE_TOKEN``;
-    3. username and password: ``CONFLUENCE_USERNAME`` and ``CONFLUENCE_PASSWORD``,
-       the same variables the pipeline uses.
-
+    Logs in with a personal access token: the ``token`` argument or ``CONFLUENCE_TOKEN``.
     The base URL is ``base_url``, else ``CONFLUENCE_URL``, else ``https://wiki.cdisc.org``.
     """
 
     DEFAULT_URL = "https://wiki.cdisc.org"
 
     def __init__(self, base_url: str | None = None, token: str | None = None,
-                 session: requests.Session | None = None, timeout: float = 60):
+                 timeout: float = 60):
         self.base = (base_url or os.environ.get("CONFLUENCE_URL") or self.DEFAULT_URL).rstrip("/")
         token = token or os.environ.get("CONFLUENCE_TOKEN")
-        self.s = session or requests.Session()
-        if token:
-            self.s.headers["Authorization"] = f"Bearer {token}"
-        elif session is None:
-            username = os.environ.get("CONFLUENCE_USERNAME")
-            password = os.environ.get("CONFLUENCE_PASSWORD")
-            if username and password:
-                self.s.auth = (username, password)
-        self.s.headers.setdefault("Accept", "application/json")
+        if not token:
+            raise ValueError("Confluence token required: pass token= or set CONFLUENCE_TOKEN")
+        self.s = requests.Session()
+        self.s.headers["Authorization"] = f"Bearer {token}"
+        self.s.headers["Accept"] = "application/json"
         self.timeout = timeout
         self._cache: dict[str, Page] = {}
         self._kids: dict[str, list[str]] = {}
@@ -161,9 +151,9 @@ class Confluence:
                              expand="body.storage,ancestors,space,version")
             batch = [self._to_page(d) for d in data.get("results", [])]
             kids.extend(batch)
-            if data.get("size", 0) < 100:
+            if not data.get("_links", {}).get("next"):
                 break
-            start += 100
+            start += len(batch)
         self._kids[page.id] = [k.id for k in kids]
         return kids
 

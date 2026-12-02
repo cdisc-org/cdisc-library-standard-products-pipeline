@@ -12,8 +12,7 @@ from collections import defaultdict
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
-    parser.add_argument("-u", "--username", help="Confluence username")
-    parser.add_argument("-p", "--password", help="Confluence password")
+    parser.add_argument("-k", "--token", help="Confluence Personal Access Token (PAT)")
     parser.add_argument("-t", "--target_url", help="Highest level url of assumptions data", required=True)
     parser.add_argument("-s", "--standard")
     parser.add_argument("-l", "--log_level")
@@ -43,15 +42,10 @@ if __name__ == "__main__":
     args = parse_arguments()
     logger = create_logger(args)
     load_dotenv()
-    username = args.username or os.environ.get(constants.CONFLUENCE_USERNAME)
-    password = args.password or os.environ.get(constants.CONFLUENCE_PASSWORD)
-    if not username:
-        logger.error("Missing required username. Username must be provided as an argument or defined in the environment variable `CONFLUENCE_USERNAME`")
-        exit(1)
-    if not password:
-        logger.error("Missing required password. Password must be provided as an argument or defined in the environment variable `CONFLUENCE_PASSWORD`")
-        exit(1)
-    client = WikiClient(username, password)
+    token = args.token or os.environ.get(constants.CONFLUENCE_TOKEN)
+    if not token:
+        raise SystemExit("Confluence token required: pass -k/--token or set CONFLUENCE_TOKEN")
+    client = WikiClient(token)
     parser = Parser(client, logger=logger)
     documents: List[IGDocument] = parser.get_ig_document_tree(args.target_url, args.standard, args.version)
     logger.info(f"{len(documents)} documents found.")

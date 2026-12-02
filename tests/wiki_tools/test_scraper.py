@@ -66,24 +66,20 @@ def test_bonus_options_and_negation():
     assert "Link diving" in opts and "Sequencing" not in opts and "Page diving" in opts
 
 
-def test_rest_client_login_order(monkeypatch):
-    import requests
+def test_rest_client_token_auth(monkeypatch):
+    import pytest
     from wiki_tools.confluence import Confluence
-    for k in ("CONFLUENCE_URL", "CONFLUENCE_TOKEN", "CONFLUENCE_USERNAME", "CONFLUENCE_PASSWORD"):
+    for k in ("CONFLUENCE_URL", "CONFLUENCE_TOKEN"):
         monkeypatch.delenv(k, raising=False)
-    monkeypatch.setenv("CONFLUENCE_USERNAME", "sam")
-    monkeypatch.setenv("CONFLUENCE_PASSWORD", "pw")
+    with pytest.raises(ValueError):
+        Confluence()
+    monkeypatch.setenv("CONFLUENCE_TOKEN", "tok")
     c = Confluence()
     assert c.base == "https://wiki.cdisc.org"
-    assert c.s.auth == ("sam", "pw") and "Authorization" not in c.s.headers
-    monkeypatch.setenv("CONFLUENCE_TOKEN", "tok")
-    c = Confluence("https://wiki-test.example/")
-    assert c.base == "https://wiki-test.example"
     assert c.s.headers["Authorization"] == "Bearer tok" and c.s.auth is None
-    s = requests.Session()
-    s.auth = ("pipeline", "login")
-    monkeypatch.delenv("CONFLUENCE_TOKEN")
-    assert Confluence(session=s).s.auth == ("pipeline", "login")
+    c = Confluence("https://wiki-test.example/", token="arg-tok")
+    assert c.base == "https://wiki-test.example"
+    assert c.s.headers["Authorization"] == "Bearer arg-tok"
 
 
 def _model_table(names, role="Identifier"):
