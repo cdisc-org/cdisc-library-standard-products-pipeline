@@ -130,3 +130,25 @@ def test_wiki_client_uses_token():
     assert confluence.base == "https://wiki.cdisc.org"
     assert confluence.s.headers["Authorization"] == "Bearer tok"
     assert confluence.s.auth is None
+
+
+def test_values_starting_with_a_quote_keep_their_quotes():
+    # SDTM v3.0 Examples that lost their opening "..." when the CSV only quoted values with commas
+    src = InMemoryConfluence()
+    src.add(Page("1", "SDTM tables", "SDTM3DOT0"))
+    src.add(Page("10", "Events", "SDTM3DOT0", parent_id="1"))
+    head = ["Variable Name", "Variable Label", "Type", "Examples"]
+    rows = [
+        ["--LOC", "Location of Event", "Char", "&quot;ARM&quot; for skin rash"],
+        ["--SPCCND", "Specimen Condition", "Char", "“CLOUDY”"],
+        ["--LAT", "Laterality", "Char", "&quot;LEFT&quot;, &quot;RIGHT&quot;"],
+    ]
+    src.add(Page("11", "Events Variables", "SDTM3DOT0", table(head, rows), parent_id="10"))
+    out = run_spec_grabber(src, "", None, "sdtm", "3-0")
+    examples = {r["Variable Name"]: r["Examples"]
+                for r in _Product(Config({}))._parse_spec_grabber_output(out)}
+    assert examples == {
+        "--LOC": '"ARM" for skin rash',
+        "--SPCCND": '"CLOUDY"',
+        "--LAT": '"LEFT", "RIGHT"',
+    }

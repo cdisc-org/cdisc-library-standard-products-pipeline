@@ -109,4 +109,6 @@ def run_spec_grabber(source, wiki_base_url: str, document_id: str = None,
     logger.info(f"Running spec grabber on {settings.space}:{settings.title} (for={settings.destination})")
     result = SpecScraper(source, wiki_base_url).scrape(root, settings.destination, settings.bonus)
     # The old path read the CSV as text out of rendered HTML, which decoded every entity.
-    return SpecGrabberOutput(html.unescape(result.to_csv()), list(result.scrape_errors), result)
+    # to_csv() copies the macro's quoting (only values containing a comma), so a cell like
+    # "CLOUDY" was written unquoted and csv.DictReader took its quotes as CSV quoting.
+    return SpecGrabberOutput(html.unescape(result.to_csv_rfc4180()), list(result.scrape_errors), result)

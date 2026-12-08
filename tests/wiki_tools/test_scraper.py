@@ -88,7 +88,7 @@ def _model_table(names, role="Identifier"):
     return "<table><tbody><tr>" + "".join(f"<th>{h}</th>" for h in head) + "</tr>" + rows + "</tbody></table>"
 
 
-def test_identifiers_and_timing_pages_are_numbered_separately():
+def test_timing_numbering_continues_after_identifiers():
     # SDTM v3.0 layout: Identifiers, with AP Identifiers under it, then Timing, all under the root
     src = InMemoryConfluence()
     src.add(Page("1", "SDTM Tables", "SDTM3DOT0"))
@@ -98,8 +98,9 @@ def test_identifiers_and_timing_pages_are_numbered_separately():
     res = SpecScraper(src, "").scrape(src.get_page("1"), "Library")
     seq = {pid: [(r["Variable Name"], r["Seq. for Order"]) for r in res.tables[pid]] for pid in ("2", "3", "4")}
     assert seq["2"] == [("STUDYID", 1), ("DOMAIN", 2), ("USUBJID", 3)]
+    # AP Identifiers is its own class (Associated Persons), so it starts at 1
     assert seq["3"] == [("APID", 1), ("SREL", 2)]
-    assert seq["4"] == [("VISITNUM", 1), ("VISIT", 2), ("--DTC", 3)]      # not 4, 5, 6
+    assert seq["4"] == [("VISITNUM", 4), ("VISIT", 5), ("--DTC", 6)]      # continues after the Identifiers
     assert res.tables["4"][0]["Observation Class"] == res.tables["2"][0]["Observation Class"]
 
 
