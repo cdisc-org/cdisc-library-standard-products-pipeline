@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import re
 from utilities import logger
 from product_types.base_variable import BaseVariable
 
@@ -28,6 +29,7 @@ class Variable(BaseVariable):
     variable_group: str
     root_variable_ccode: str
     root_variable_definition: str
+    allowed_terms: str
     
     def __init__(self, variable_data = None, parent_product = None, parent_dataset = None, parent_class = None, json_data = None):
         super().__init__(parent_product)
@@ -60,6 +62,7 @@ class Variable(BaseVariable):
         self.variable_group = json_data.get("variableGroup")
         self.root_variable_ccode = json_data.get("rootVariableCcode")
         self.root_variable_definition = json_data.get("rootVariableDefinition")
+        self.allowed_terms = None
         self.described_value_domain = json_data.get("describedValueDomain", "")
         self.value_list = json_data.get("valueList")
         self.id = json_data.get("name")
@@ -80,16 +83,22 @@ class Variable(BaseVariable):
         self.ordinal = str(variable_data.get("Seq. for Order", "-1"))
         self.role = variable_data.get("Role")
         self.description = self.transformer.cleanup_html_encoding(variable_data.get("Description", variable_data.get("CDISC Notes", "")))
+        # SDTMIG/SENDIG 4.0+: "CDISC Notes" became "Notes" (cross-references, e.g. "See Assumption 15.")
+        # and is published as "notes", as in the SDTM 3.0 model. The definition is "rootVariableDefinition".
+        self.notes = variable_data.get("Notes")
         self.core = variable_data.get("Core")
         self.parent_dataset_name = parent_dataset.name if parent_dataset else None
         self.parent_class_name = parent_class.name if parent_class else ""
-        self.codelist = variable_data.get("Controlled Terms, Codelist, or Format", variable_data.get("Controlled Terms, Codelist or Format", ""))
+        # SDTMIG/SENDIG 4.0+ split the combined column into "Codelist", "Allowed Controlled Terms" and "Format"
+        self.codelist = variable_data.get("Controlled Terms, Codelist, or Format",
+                                          variable_data.get("Controlled Terms, Codelist or Format",
+                                                            variable_data.get("Codelist", ""))) or ""
+        self.allowed_terms = variable_data.get("Allowed Controlled Terms")
         self.described_value_domain = variable_data.get("Format")
         self.usage_restrictions = variable_data.get("Usage Restrictions")
         self.variable_ccode = variable_data.get("Variable C-code")
         self.definition = variable_data.get("Definition")
         self.examples = variable_data.get("Examples")
-        self.notes = variable_data.get("Notes")
         self.variables_qualified = variable_data.get("Variable(s) Qualified")  # removed in SDTM 3.0
         # SDTM 3.0+: "Variable Group" is new; "Variable C-code" and "Definition" were renamed
         self.variable_group = variable_data.get("Variable Group")
@@ -133,6 +142,20 @@ class Variable(BaseVariable):
         elif self.codelist and self.codelist != "N/A":
             # The provided codelist is a value list
             self.set_value_list(self.codelist)
+        if self.allowed_terms and self.allowed_terms != "N/A":
+            self.set_allowed_terms(self.allowed_terms)
+
+    def set_allowed_terms(self, allowed_terms: str):
+        """SDTMIG/SENDIG 4.0+ "Allowed Controlled Terms": the terms of the codelist that may be used.
+
+        Published as ``valueList``, which is where SDTMIG 3.x put these values when they were
+        written in the combined column. Split only on line breaks, ";" and " or ", because
+        terms can contain spaces (e.g. "NOT DONE").
+        """
+        parts = re.split(r"\\n|\n|;| or ", self.transformer.cleanup_html_encoding(allowed_terms))
+        values = list(dict.fromkeys(v.strip() for v in parts if v.strip()))
+        if values:
+            self.value_list = values
 
     def _build_self_link(self):
         variable_type = self._get_type()

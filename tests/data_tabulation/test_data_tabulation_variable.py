@@ -153,3 +153,66 @@ def test_to_json(mock_library_client,
     assert json_data.get("definition") == variable.definition
     assert json_data.get("describedValueDomain") == variable.described_value_domain
     assert json_data.get("usageRestrictions") == variable.usage_restrictions
+
+
+@pytest.fixture()
+def mock_sdtmig_4_0_variable_data():
+    # SDTMIG/SENDIG v4.0 column layout (clibqc_ssig40)
+    return {
+        "Variable Name": "AESEV",
+        "Variable Label": "Severity/Intensity",
+        "Type": "Char",
+        "Seq. for Order": 25,
+        "Codelist": "(AESEV)",
+        "Allowed Controlled Terms": "MILD\nMODERATE; SEVERE or NOT DONE",
+        "Format": "",
+        "Role": "Qualifier",
+        "Variable Group": "Record Qualifier",
+        "Root Variable C-code": "C41338",
+        "Root Variable Definition": "The severity of the event.",
+        "Notes": "The severity or intensity of the event.",
+        "Examples": "MILD",
+        "Core": "Perm",
+        "Observation Class": "Events",
+        "Dataset Name": "AE",
+    }
+
+
+def _sdtmig_4_0(mock_wiki_client, mock_library_client, mock_sdtm_summary):
+    from product_types.data_tabulation.sdtmig import SDTMIG
+    return SDTMIG(mock_wiki_client, mock_library_client, mock_sdtm_summary, "sdtmig", "4-0", None,
+                  Config({constants.CLASSES: "393316456"}))
+
+
+def test_sdtmig_4_0_columns(mock_library_client, mock_wiki_client, mock_sdtm_summary, mock_sdtmig_4_0_variable_data):
+    ig = _sdtmig_4_0(mock_wiki_client, mock_library_client, mock_sdtm_summary)
+    with patch.object(ig, "_get_codelist_links", return_value=[{"href": "/mdr/root/ct/sdtmct/codelists/C66769"}]):
+        variable = Variable(mock_sdtmig_4_0_variable_data, ig, **parents_for(mock_sdtmig_4_0_variable_data))
+    data = variable.to_json()
+    assert data["codelistSubmissionValues"] == ["AESEV"]
+    assert data["_links"]["codelist"] == [{"href": "/mdr/root/ct/sdtmct/codelists/C66769"}]
+    assert data["valueList"] == ["MILD", "MODERATE", "SEVERE", "NOT DONE"]
+    # "Notes" in a 4.0 IG is published as notes, as in the SDTM 3.0 model
+    assert data["notes"] == "The severity or intensity of the event."
+    assert "description" not in data
+    assert data["rootVariableDefinition"] == "The severity of the event."
+    assert data["variableGroup"] == "Record Qualifier"
+    assert data["rootVariableCcode"] == "C41338"
+    assert data["_links"]["self"]["href"] == "/mdr/sdtmig/4-0/datasets/AE/variables/AESEV"
+
+
+def test_sdtmig_4_0_format_column(mock_library_client, mock_wiki_client, mock_sdtm_summary, mock_sdtmig_4_0_variable_data):
+    row = dict(mock_sdtmig_4_0_variable_data, **{"Variable Name": "AESTDTC", "Codelist": "",
+               "Allowed Controlled Terms": "", "Format": "ISO 8601 datetime or interval"})
+    ig = _sdtmig_4_0(mock_wiki_client, mock_library_client, mock_sdtm_summary)
+    data = Variable(row, ig, **parents_for(row)).to_json()
+    assert data["describedValueDomain"] == "ISO 8601 datetime or interval"
+    assert "codelistSubmissionValues" not in data and "valueList" not in data
+
+
+def test_sdtm_model_keeps_notes(mock_library_client, mock_wiki_client, mock_sdtm_summary, mock_variable_data):
+    sdtm = SDTM(mock_wiki_client, mock_library_client, mock_sdtm_summary, "sdtm", "3-0", None,
+                Config({constants.CLASSES: "12345"}))
+    variable = Variable(mock_variable_data, sdtm, **parents_for(mock_variable_data))
+    assert variable.notes == "See cdisc notes"
+    assert variable.description == "This is the best variable"
